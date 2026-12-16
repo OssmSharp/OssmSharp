@@ -5,7 +5,7 @@
       "name": "Web applications (single process)",
       "type": "coreclr",
       "request": "launch",
-      "program": "${workspaceFolder:OssmSharp}/.artifacts/bin/OssmSharp.Web/debug_net10.0/OssmSharp.Web.dll",
+      "program": "${workspaceFolder:OssmSharp}/.artifacts/bin/OssmSharp.Web/debug_net11.0/OssmSharp.Web.dll",
       "cwd": "${workspaceFolder:OssmSharp}",
       "console": "integratedTerminal",
       "preLaunchTask": "build web (single process)",
@@ -14,10 +14,10 @@
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
       "windows": {
-        "program": "${workspaceFolder:OssmSharp}/.artifacts/bin/OssmSharp.Web/debug_net10.0-windows10.0.19041.0/OssmSharp.Web.exe"
+        "program": "${workspaceFolder:OssmSharp}/.artifacts/bin/OssmSharp.Web/debug_net11.0-windows10.0.19041.0/OssmSharp.Web.exe"
       },
       "osx": {
-        "program": "${workspaceFolder:OssmSharp}/.artifacts/bin/OssmSharp.Web/debug_net10.0-macos27.0/OssmSharp.Web.app/Contents/MacOS/OssmSharp.Web"
+        "program": "${workspaceFolder:OssmSharp}/.artifacts/bin/OssmSharp.Web/debug_net11.0-macos27.2/OssmSharp.Web.app/Contents/MacOS/OssmSharp.Web"
       }
     },
     {
@@ -30,11 +30,11 @@
       "console": "integratedTerminal",
       "preLaunchTask": "build CLI (debug)",
       "windows": {
-        "program": "${workspaceFolder:OssmSharp}/.artifacts/publish/OssmSharp.Cli/debug_net10.0-windows10.0.19041.0_win-x64/OssmSharp.Cli.exe",
+        "program": "${workspaceFolder:OssmSharp}/.artifacts/publish/OssmSharp.Cli/debug_net11.0-windows10.0.19041.0_win-x64/OssmSharp.Cli.exe",
         "preLaunchTask": "publish CLI"
       },
       "osx": {
-        "program": "${workspaceFolder:OssmSharp}/.artifacts/bin/OssmSharp.Cli/debug_net10.0-macos27.0_osx-arm64/OssmSharp.Cli.app/Contents/MacOS/OssmSharp.Cli",
+        "program": "${workspaceFolder:OssmSharp}/.artifacts/bin/OssmSharp.Cli/debug_net11.0-macos27.2_osx-arm64/OssmSharp.Cli.app/Contents/MacOS/OssmSharp.Cli",
         "preLaunchTask": "publish CLI"
       },
       "stopAtEntry": false,

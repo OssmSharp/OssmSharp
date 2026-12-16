@@ -8,20 +8,20 @@ public sealed class PromptCommand
 {
     private readonly IDeviceDiscovery discovery;
     private readonly Func<string, IOssmDevice> createDevice;
-    private readonly PromptHandlerFactory promptFactory;
+    private readonly Func<IOssmDevice, IPromptHandler> createPrompt;
     private readonly TextWriter error;
     private readonly ILogger<PromptCommand> logger;
 
     internal PromptCommand(
         IDeviceDiscovery discovery,
         Func<string, IOssmDevice> createDevice,
-        PromptHandlerFactory promptFactory,
+        Func<IOssmDevice, IPromptHandler> createPrompt,
         TextWriter error,
         ILogger<PromptCommand> logger)
     {
         this.discovery = discovery;
         this.createDevice = createDevice;
-        this.promptFactory = promptFactory;
+        this.createPrompt = createPrompt;
         this.error = error;
         this.logger = logger;
     }
@@ -48,13 +48,13 @@ public sealed class PromptCommand
             }
 
             operation = "prompt";
-            await error.WriteLineAsync(CliStrings.Connecting(name, identifier)).ConfigureAwait(false);
+            await error.WriteLineAsync(CliStrings.Connecting(name, identifier), cancellationToken).ConfigureAwait(false);
             device = createDevice(identifier);
             await device.ConnectAsync(cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             logger.PromptConnected();
-            await error.WriteLineAsync(CliStrings.Connected).ConfigureAwait(false);
-            exitCode = await promptFactory.Create(device).RunAsync(cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync(CliStrings.Connected, cancellationToken).ConfigureAwait(false);
+            exitCode = await createPrompt(device).RunAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -91,12 +91,12 @@ public sealed class PromptCommand
 
     private async Task<DiscoveredDevice?> FindDeviceAsync(CancellationToken cancellationToken)
     {
-        await error.WriteLineAsync(CliStrings.DiscoveryProgress).ConfigureAwait(false);
+        await error.WriteLineAsync(CliStrings.DiscoveryProgress, cancellationToken).ConfigureAwait(false);
         var device = await discovery.FindFirstAsync(cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         if (device is null)
         {
-            await error.WriteLineAsync(CliStrings.NoDevices).ConfigureAwait(false);
+            await error.WriteLineAsync(CliStrings.NoDevices, cancellationToken).ConfigureAwait(false);
         }
 
         return device;

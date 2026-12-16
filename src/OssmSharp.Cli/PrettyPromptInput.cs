@@ -47,7 +47,7 @@ internal sealed class PrettyPromptInput : IPromptInput, IAsyncDisposable
 
         try
         {
-            var currentPrompt = prompt ??= promptFactory!();
+            var currentPrompt = prompt ??= (promptFactory ?? throw new InvalidOperationException("Prompt input is not initialized."))();
             var result = await Task.Run(async () => await currentPrompt.ReadLineAsync().ConfigureAwait(false)).ConfigureAwait(false);
             if (ReferenceEquals(result, endOfInput))
             {
@@ -73,11 +73,19 @@ internal sealed class PrettyPromptInput : IPromptInput, IAsyncDisposable
 
     internal static PrettyPromptInput Create(TextWriter error)
     {
-        var directory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "OssmSharp");
+        var directory = ResolveHistoryDirectory(
+            Environment.GetEnvironmentVariable("XDG_STATE_HOME"),
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
         Directory.CreateDirectory(directory);
         return new(error, error, Path.Combine(directory, "prompt-history"));
+    }
+
+    internal static string ResolveHistoryDirectory(string? xdgStateHome, string homeDirectory)
+    {
+        var stateRoot = !string.IsNullOrEmpty(xdgStateHome) && Path.IsPathFullyQualified(xdgStateHome)
+            ? xdgStateHome
+            : Path.Combine(homeDirectory, ".local", "state");
+        return Path.Combine(stateRoot, "OssmSharp");
     }
 
     private sealed class EndOfInputCallbacks(KeyPressCallbackResult result) : PromptCallbacks

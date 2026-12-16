@@ -89,3 +89,7 @@ Information, commands and steps at Debug. Keep logs useful and brief.
 
 Diagnose CI failures from run logs and artifacts. Never imitate a runner with
 altered `PATH` entries, stub executables, or symlinks.
+
+## Rejected simplifications
+
+- `src/OssmSharp.Web` two-listener host (`WebApplicationFactory.cs`, `AdminWebApplication.cs`, `GuestWebApplication.cs`): keeps two isolated `WebApplication` instances inside the single `OssmSharp.Web` OS process (Admin on `127.0.0.1:5002` with `IAdminControlSession` only; Guest on `127.0.0.1:5001` with `IGuestControlSession` only) rather than merging them into one `WebApplication` router. Admin has no authentication and relies on port/router/DI isolation so a reverse-proxied Guest port cannot reach Admin routes or services.

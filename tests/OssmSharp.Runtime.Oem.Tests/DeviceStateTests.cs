@@ -292,4 +292,22 @@ public sealed class DeviceStateTests(ITestOutputHelper output) : MockerTestBase<
         Assert.Equal(["speed"], Assert.Single(errors).MemberNames);
         Assert.Throws<InvalidDataException>(() => DeviceState.FromBytes(payload));
     }
+
+    [Fact]
+    public void MalformedPropertyNameEncodingReturnsValidationError()
+    {
+        byte[][] payloads =
+        [
+            [(byte)'{', (byte)'"', 0xFF, (byte)'"', (byte)':', (byte)'0', (byte)'}'],
+            Encoding.UTF8.GetBytes("""{"\uD800":0}"""),
+        ];
+
+        foreach (var payload in payloads)
+        {
+            Assert.False(DeviceState.TryFromBytes(payload, out var state, out var errors));
+            Assert.Null(state);
+            Assert.Equal(["$"], Assert.Single(errors).MemberNames);
+            Assert.Throws<InvalidDataException>(() => DeviceState.FromBytes(payload));
+        }
+    }
 }

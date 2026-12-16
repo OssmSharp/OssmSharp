@@ -1,18 +1,13 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.Extensions.Options;
 
 namespace OssmSharp.Web.Models;
 
 /// <summary>
-/// Configures the three loopback listeners owned by the single-process web host.
+/// Configures the two isolated loopback listeners owned by the single-process web host.
 /// </summary>
 public sealed record WebOptions : IValidatableObject
 {
-    /// <summary>
-    /// Gets or sets the private control API port.
-    /// </summary>
-    [Range(1024, 65535)]
-    public int ApiPort { get; set; } = 5003;
-
     /// <summary>
     /// Gets or sets the local user application port.
     /// </summary>
@@ -28,7 +23,15 @@ public sealed record WebOptions : IValidatableObject
     /// <inheritdoc />
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (ApiPort == AdminPort || ApiPort == GuestPort || AdminPort == GuestPort)
-            yield return new("API, user, and guest ports must be different.", [nameof(ApiPort), nameof(AdminPort), nameof(GuestPort)]);
+        if (AdminPort == GuestPort)
+        {
+            yield return new("User and guest ports must be different.", [nameof(AdminPort), nameof(GuestPort)]);
+        }
     }
 }
+
+/// <summary>
+/// Validates host listener settings without reflection in native builds.
+/// </summary>
+[OptionsValidator]
+public sealed partial class WebOptionsValidator : IValidateOptions<WebOptions>;

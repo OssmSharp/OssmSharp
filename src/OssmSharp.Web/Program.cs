@@ -1,7 +1,7 @@
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
+using OssmSharp.Runtime.Oem;
+using OssmSharp.Web.Control;
+using OssmSharp.Web.Hosting;
 using OssmSharp.Web.Models;
-using OssmSharp.Web.ServiceDefaults;
 
 namespace OssmSharp.Web;
 
@@ -25,27 +25,48 @@ internal static class Program
                 AppContext.BaseDirectory,
 #endif
         });
+
         string? defaultLogDirectory = null;
         if (builder.Configuration["OSSM:FileLogging:Directory"] is null)
         {
 #if MACOS
-            // Native startup changes the current directory to the bundle before Main.
             var launchDirectory = ObjCRuntime.Runtime.OriginalWorkingDirectory;
             if (string.IsNullOrEmpty(launchDirectory))
+            {
                 throw new InvalidOperationException(
                     "The launch folder is unknown. Configure OSSM:FileLogging:Directory.");
+            }
 #else
             var launchDirectory = Environment.CurrentDirectory;
 #endif
             defaultLogDirectory = Path.Combine(launchDirectory, "logs");
         }
+
         builder.AddFileLogging(defaultLogDirectory);
-        builder.Services.AddOptions<WebOptions>()
-            .BindConfiguration("OSSM:Web")
-            .ValidateOnStart();
-        builder.Services.AddSingleton<IValidateOptions<WebOptions>, WebOptionsValidator>();
+        builder.Services
+            .AddOptionsWithValidateOnStart<WebOptions, WebOptionsValidator>()
+            .BindConfiguration("OSSM:Web");
+        builder.Services
+            .AddOptionsWithValidateOnStart<ControlOptions, ControlOptionsValidator>()
+            .BindConfiguration("OSSM:Control");
+        builder.Services
+            .AddOptionsWithValidateOnStart<GuestOptions, GuestOptionsValidator>()
+            .BindConfiguration("OSSM:Guest");
+
+#if MACOS
+        using var bluetoothQueue = new CoreFoundation.DispatchQueue("OssmSharp.Web.Bluetooth");
+        Shiny.BleServiceCollectionExtensions.AddBluetoothLE(
+            builder.Services,
+            new Shiny.BluetoothLE.AppleBleConfiguration(DispatchQueue: bluetoothQueue));
+#endif
+        builder.Services.AddOssmSharpOemRuntime();
+        builder.Services.AddSingleton<IControlSession, ControlSession>();
+        builder.Services.AddSingleton<IAdminControlSession>(provider => provider.GetRequiredService<IControlSession>());
+        builder.Services.AddSingleton<IGuestControlSession>(provider => provider.GetRequiredService<IControlSession>());
+        builder.Services.AddHostedService<DeviceLeaseManagementService>();
         builder.Services.AddSingleton<IWebApplicationFactory, WebApplicationFactory>();
         builder.Services.AddHostedService<WebApplications>();
+
         using var host = builder.Build();
         var applications = host.Services.GetServices<IHostedService>().OfType<WebApplications>().Single();
         await host.RunAsync().ConfigureAwait(false);

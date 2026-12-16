@@ -5,7 +5,7 @@ namespace OssmSharp.Runtime.Oem;
 /// <summary>
 /// Configures request retries and terminal-response waits for a device.
 /// </summary>
-public sealed class OssmDeviceOptions : IValidatableObject
+public sealed record OssmDeviceOptions : IValidatableObject
 {
     /// <summary>
     /// Gets or sets the maximum transmissions per request, including the initial attempt. Defaults to three.
@@ -18,7 +18,7 @@ public sealed class OssmDeviceOptions : IValidatableObject
     public TimeSpan ResponseTimeout { get; set; } = TimeSpan.FromSeconds(2);
 
     /// <summary>
-    /// Validates the retry limit and supported response timeout duration.
+    /// Validates the supported request attempt limit and response timeout duration.
     /// </summary>
     /// <param name="validationContext">The context for validating these options.</param>
     /// <returns>A validation result naming each invalid property.</returns>

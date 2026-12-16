@@ -1,4 +1,3 @@
-using OssmSharp.Runtime;
 using OssmSharp.Runtime.Oem;
 using Shiny.BluetoothLE;
 using Xunit;
@@ -25,7 +24,8 @@ public sealed class CliServiceCollectionExtensionsTests
         Assert.Same(error, provider.GetRequiredKeyedService<TextWriter>("error"));
         Assert.Same(input, provider.GetRequiredService<IPromptInput>());
         Assert.IsType<PromptConsole>(provider.GetRequiredService<PromptConsole>());
-        Assert.IsType<PromptHandlerFactory>(provider.GetRequiredService<PromptHandlerFactory>());
+        Assert.NotNull(provider.GetRequiredService<Func<IOssmDevice, IPromptHandler>>());
+        Assert.NotNull(provider.GetRequiredService<IPromptInterruptState>());
         Assert.NotNull(provider.GetRequiredService<Func<string, IOssmDevice>>());
         Assert.IsType<ListCommand>(provider.GetRequiredService<ListCommand>());
         Assert.IsType<PromptCommand>(provider.GetRequiredService<PromptCommand>());

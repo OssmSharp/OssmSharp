@@ -50,4 +50,28 @@ public sealed class PrettyPromptInputFactoryTests : MockerTestBase<object>, IAsy
         constructions.Should().Be(1);
         Mocks.Verify<IPrompt>(prompt => prompt.ReadLineAsync(), TimesSpec.Once);
     }
+
+    [Fact]
+    public void UsesAbsoluteXdgStateHomeWhenConfigured()
+    {
+        var xdgRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "custom-xdg-state"));
+        var home = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "user-home"));
+
+        var result = PrettyPromptInput.ResolveHistoryDirectory(xdgRoot, home);
+
+        result.Should().Be(Path.Combine(xdgRoot, "OssmSharp"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("relative/state")]
+    public void FallsBackToHomeLocalStateWhenXdgStateHomeIsUnsetOrRelative(string? xdgStateHome)
+    {
+        var home = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "user-home"));
+
+        var result = PrettyPromptInput.ResolveHistoryDirectory(xdgStateHome, home);
+
+        result.Should().Be(Path.Combine(home, ".local", "state", "OssmSharp"));
+    }
 }

@@ -1,16 +1,14 @@
-using Microsoft.Extensions.Hosting;
-
 namespace OssmSharp.Web;
 
 /// <summary>
-/// Builds the independently configured applications owned by the web host.
+/// Builds the two isolated web applications owned by the single-process web host.
 /// </summary>
 public interface IWebApplicationFactory
 {
     /// <summary>
-    /// Builds an application in startup order: API, guest, then user.
+    /// Builds an application in startup order: guest (0), then user (1).
     /// </summary>
-    /// <param name="index">The application index, from zero through two.</param>
+    /// <param name="index">The application index, 0 for guest or 1 for user.</param>
     /// <returns>The application host. The caller owns its lifecycle and disposal.</returns>
     IHost Create(int index);
 }

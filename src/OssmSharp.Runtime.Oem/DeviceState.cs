@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
@@ -9,13 +10,21 @@ namespace OssmSharp.Runtime.Oem;
 /// </summary>
 public sealed record DeviceState
 {
+    private static readonly FrozenSet<string> RequiredFields =
+        FrozenSet.ToFrozenSet(["pattern", "speed", "stroke", "depth", "sensation"], StringComparer.Ordinal);
+
     /// <summary>
     /// Initializes a state representing the quantized firmware result of requested settings.
     /// </summary>
     /// <param name="settings">The requested controls; firmware velocity is rounded down to floor(Speed * Stroke / 100).</param>
     /// <exception cref="ArgumentNullException"><paramref name="settings"/> is null.</exception>
     public DeviceState(MotionSettings settings)
-            : this((settings ?? throw new ArgumentNullException(nameof(settings))).Pattern, settings.DesiredDeviceVelocityPercent, settings.Stroke, settings.Depth, settings.Sensation)
+        : this(
+            (settings ?? throw new ArgumentNullException(nameof(settings))).Pattern,
+            settings.DesiredDeviceVelocityPercent,
+            settings.Stroke,
+            settings.Depth,
+            settings.Sensation)
     {
     }
 
@@ -35,45 +44,51 @@ public sealed record DeviceState
     /// <exception cref="ArgumentOutOfRangeException">A control is undefined, outside its range, or firmware velocity is not finite.</exception>
     public DeviceState(StrokePattern pattern, double currentDeviceVelocityPercent, int stroke, int depth, int sensation)
     {
-        var settings = new MotionSettings(pattern, 0, stroke, depth, sensation);
+        if (!MotionSettings.IsValidPattern(pattern))
+        {
+            throw new ArgumentOutOfRangeException(nameof(pattern), pattern, "Pattern must be a defined stroke pattern.");
+        }
+
         if (!double.IsFinite(currentDeviceVelocityPercent) || currentDeviceVelocityPercent is < 0 or > 100)
         {
             throw new ArgumentOutOfRangeException(nameof(currentDeviceVelocityPercent), currentDeviceVelocityPercent, "Firmware velocity must be finite and between zero and 100.");
         }
 
-        Pattern = settings.Pattern;
+        ValidatePercentage(stroke, nameof(stroke));
+        ValidatePercentage(depth, nameof(depth));
+        ValidatePercentage(sensation, nameof(sensation));
+        Pattern = pattern;
         CurrentDeviceVelocityPercent = currentDeviceVelocityPercent;
-        Stroke = settings.Stroke;
-        Depth = settings.Depth;
-        Sensation = settings.Sensation;
+        Stroke = stroke;
+        Depth = depth;
+        Sensation = sensation;
     }
 
     /// <summary>
-    /// Gets the observed firmware pattern.
+    /// Gets the observed firmware stroke pattern.
     /// </summary>
     public StrokePattern Pattern { get; }
 
     /// <summary>
-    /// Gets the current speed, or null when the observed stroke is zero.
+    /// Gets the speed calculated from firmware velocity and stroke in this snapshot, or null when stroke is zero.
     /// </summary>
     /// <remarks>
-    /// Calculated as 100 * firmware velocity / stroke from the same snapshot. Fractional values and values
-    /// above 100% are preserved without rounding or capping. This is not physical speed or strokes per minute.
+    /// Calculated as 100 * currentDeviceVelocityPercent / stroke without rounding or limiting to 100%.
     /// </remarks>
     public double? Speed => Stroke == 0 ? null : 100 * CurrentDeviceVelocityPercent / Stroke;
 
     /// <summary>
-    /// Gets the observed whole-number stroke percentage.
+    /// Gets the observed stroke percentage.
     /// </summary>
     public int Stroke { get; }
 
     /// <summary>
-    /// Gets the observed whole-number depth percentage.
+    /// Gets the observed depth percentage.
     /// </summary>
     public int Depth { get; }
 
     /// <summary>
-    /// Gets the observed whole-number sensation percentage.
+    /// Gets the observed sensation percentage.
     /// </summary>
     public int Sensation { get; }
 
@@ -85,7 +100,24 @@ public sealed record DeviceState
     /// <param name="data">A serialized JSON object containing pattern, raw firmware speed, stroke, depth, and sensation values; speed may be fractional.</param>
     /// <returns>The device state represented by <paramref name="data"/>.</returns>
     /// <exception cref="InvalidDataException">The payload is null, empty, larger than 512 bytes, or does not contain valid control values.</exception>
-    public static DeviceState FromBytes(byte[]? data) => FromBytes(data.AsMemory());
+    public static DeviceState FromBytes(byte[]? data) =>
+        FromBytes(data is null ? ReadOnlySpan<byte>.Empty : data.AsSpan());
+
+    /// <summary>
+    /// Creates a device state from a UTF-8 JSON span.
+    /// </summary>
+    /// <param name="data">A serialized JSON object containing pattern, raw firmware speed, stroke, depth, and sensation values; speed may be fractional.</param>
+    /// <returns>The device state represented by <paramref name="data"/>.</returns>
+    /// <exception cref="InvalidDataException">The payload is empty, larger than 512 bytes, or does not contain valid control values.</exception>
+    public static DeviceState FromBytes(ReadOnlySpan<byte> data)
+    {
+        if (TryFromBytes(data, out var state, out var errors))
+        {
+            return state;
+        }
+
+        throw new InvalidDataException(string.Join(" ", errors.Select(error => error.ErrorMessage)));
+    }
 
     /// <summary>
     /// Parses observed firmware controls, collecting independently detectable validation errors.
@@ -100,23 +132,20 @@ public sealed record DeviceState
     /// The speed field is raw velocity, not speed. Its decimals are preserved when
     /// calculating <see cref="Speed"/> from the stroke in the same payload; zero stroke gives null.
     /// </remarks>
-    public static bool TryFromBytes(byte[]? data, [NotNullWhen(true)] out DeviceState? state, out IReadOnlyList<ValidationResult> errors)
-            => TryFromBytes(data.AsMemory(), out state, out errors);
+    public static bool TryFromBytes(byte[]? data, [NotNullWhen(true)] out DeviceState? state, out IReadOnlyList<ValidationResult> errors) =>
+        TryFromBytes(data is null ? ReadOnlySpan<byte>.Empty : data.AsSpan(), out state, out errors);
 
-    internal static DeviceState FromBytes(ReadOnlyMemory<byte> data)
-    {
-        if (TryFromBytes(data, out var state, out var errors))
-        {
-            return state;
-        }
-
-        throw new InvalidDataException(string.Join(" ", errors.Select(error => error.ErrorMessage)));
-    }
-
-    private static bool TryFromBytes(ReadOnlyMemory<byte> data, [NotNullWhen(true)] out DeviceState? state, out IReadOnlyList<ValidationResult> errors)
+    /// <summary>
+    /// Parses observed firmware controls from a UTF-8 JSON span, collecting independently detectable validation errors.
+    /// </summary>
+    /// <param name="data">A JSON object of at most 512 bytes containing a defined integer pattern, finite raw firmware speed from zero through 100, and integer stroke, depth, and sensation percentages.</param>
+    /// <param name="state">The parsed state on success; otherwise, null.</param>
+    /// <param name="errors">An empty list on success; otherwise, errors with JSON field names in <see cref="ValidationResult.MemberNames"/>, or "$" for payload-level errors.</param>
+    /// <returns>True if the payload contains valid control values; otherwise, false.</returns>
+    public static bool TryFromBytes(ReadOnlySpan<byte> data, [NotNullWhen(true)] out DeviceState? state, out IReadOnlyList<ValidationResult> errors)
     {
         state = null;
-        var results = new List<ValidationResult>();
+        List<ValidationResult> results = [];
         errors = results;
         if (data.IsEmpty || data.Length > 512)
         {
@@ -126,65 +155,58 @@ public sealed record DeviceState
 
         try
         {
-            using var document = JsonDocument.Parse(data, new JsonDocumentOptions { MaxDepth = 8 });
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object)
+            var reader = new Utf8JsonReader(data, new JsonReaderOptions { MaxDepth = 8 });
+            if (!reader.Read())
+            {
+                results.Add(new("Payload must contain valid JSON with a maximum depth of eight.", ["$"]));
+                return false;
+            }
+
+            if (reader.TokenType != JsonTokenType.StartObject)
             {
                 results.Add(new("Payload must be a JSON object.", ["$"]));
                 return false;
             }
 
-            var names = new HashSet<string>(StringComparer.Ordinal);
-            var controls = new Dictionary<string, int>(StringComparer.Ordinal);
+            HashSet<string> names = [with(StringComparer.Ordinal)];
+            Dictionary<string, int> controls = [with(StringComparer.Ordinal)];
             double currentDeviceVelocityPercent = 0;
-            foreach (var property in root.EnumerateObject())
+
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
             {
-                if (!names.Add(property.Name))
+                if (reader.TokenType != JsonTokenType.PropertyName)
                 {
-                    results.Add(new($"Field '{property.Name}' must not be duplicated.", [property.Name]));
+                    throw new JsonException();
                 }
 
-                if (property.Name == "pattern")
+                string propertyName;
+                try
                 {
-                    if (property.Value.ValueKind != JsonValueKind.Number || !property.Value.TryGetInt32(out var pattern))
-                    {
-                        results.Add(new("Field 'pattern' must be a 32-bit integer.", [property.Name]));
-                    }
-                    else if (!MotionSettings.IsValidPattern((StrokePattern)pattern))
-                    {
-                        results.Add(new("Pattern must be a defined stroke pattern.", [property.Name]));
-                    }
-                    else
-                    {
-                        controls[property.Name] = pattern;
-                    }
+                    propertyName = reader.GetString() ?? string.Empty;
                 }
-                else if (property.Name == "speed")
+                catch (InvalidOperationException exception)
                 {
-                    if (property.Value.ValueKind != JsonValueKind.Number || !property.Value.TryGetDouble(out currentDeviceVelocityPercent)
-                        || !double.IsFinite(currentDeviceVelocityPercent) || currentDeviceVelocityPercent is < 0 or > 100)
-                    {
-                        results.Add(new("Field 'speed' must be finite and between zero and 100.", ["speed"]));
-                    }
+                    throw new JsonException("JSON property name contains invalid UTF-8 or unpaired surrogates.", exception);
                 }
-                else if (property.Name is "stroke" or "depth" or "sensation")
+                if (!names.Add(propertyName))
                 {
-                    if (property.Value.ValueKind != JsonValueKind.Number || !property.Value.TryGetInt32(out var percentage))
-                    {
-                        results.Add(new($"Field '{property.Name}' must be a 32-bit integer.", [property.Name]));
-                    }
-                    else if (!MotionSettings.IsValidPercentage(percentage))
-                    {
-                        results.Add(new($"Field '{property.Name}' must be between zero and 100.", [property.Name]));
-                    }
-                    else
-                    {
-                        controls[property.Name] = percentage;
-                    }
+                    results.Add(new($"Field '{propertyName}' must not be duplicated.", [propertyName]));
                 }
+
+                if (!reader.Read())
+                {
+                    throw new JsonException();
+                }
+
+                ReadProperty(ref reader, propertyName, controls, ref currentDeviceVelocityPercent, results);
             }
 
-            foreach (var name in new[] { "pattern", "speed", "stroke", "depth", "sensation" })
+            if (reader.TokenType != JsonTokenType.EndObject || reader.Read())
+            {
+                throw new JsonException();
+            }
+
+            foreach (var name in RequiredFields)
             {
                 if (!names.Contains(name))
                 {
@@ -202,8 +224,81 @@ public sealed record DeviceState
         }
         catch (JsonException)
         {
+            results.Clear();
             results.Add(new("Payload must contain valid JSON with a maximum depth of eight.", ["$"]));
             return false;
+        }
+    }
+
+    private static void ReadProperty(
+        ref Utf8JsonReader reader,
+        string propertyName,
+        Dictionary<string, int> controls,
+        ref double currentDeviceVelocityPercent,
+        List<ValidationResult> results)
+    {
+        if (propertyName == "pattern")
+        {
+            if (reader.TokenType != JsonTokenType.Number || !reader.TryGetInt32(out var pattern))
+            {
+                SkipComposite(ref reader);
+                results.Add(new("Field 'pattern' must be a 32-bit integer.", [propertyName]));
+            }
+            else if (!MotionSettings.IsValidPattern((StrokePattern)pattern))
+            {
+                results.Add(new("Pattern must be a defined stroke pattern.", [propertyName]));
+            }
+            else
+            {
+                controls[propertyName] = pattern;
+            }
+        }
+        else if (propertyName == "speed")
+        {
+            if (reader.TokenType != JsonTokenType.Number
+                || !reader.TryGetDouble(out currentDeviceVelocityPercent)
+                || !double.IsFinite(currentDeviceVelocityPercent)
+                || currentDeviceVelocityPercent is < 0 or > 100)
+            {
+                SkipComposite(ref reader);
+                results.Add(new("Field 'speed' must be finite and between zero and 100.", ["speed"]));
+            }
+        }
+        else if (propertyName is "stroke" or "depth" or "sensation")
+        {
+            if (reader.TokenType != JsonTokenType.Number || !reader.TryGetInt32(out var percentage))
+            {
+                SkipComposite(ref reader);
+                results.Add(new($"Field '{propertyName}' must be a 32-bit integer.", [propertyName]));
+            }
+            else if (!MotionSettings.IsValidPercentage(percentage))
+            {
+                results.Add(new($"Field '{propertyName}' must be between zero and 100.", [propertyName]));
+            }
+            else
+            {
+                controls[propertyName] = percentage;
+            }
+        }
+        else
+        {
+            SkipComposite(ref reader);
+        }
+    }
+
+    private static void SkipComposite(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray)
+        {
+            reader.Skip();
+        }
+    }
+
+    private static void ValidatePercentage(int value, string parameterName)
+    {
+        if (!MotionSettings.IsValidPercentage(value))
+        {
+            throw new ArgumentOutOfRangeException(parameterName, value, "Percentage must be between zero and 100.");
         }
     }
 }

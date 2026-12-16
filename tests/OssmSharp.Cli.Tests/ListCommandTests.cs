@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using FastMoq;
 using Microsoft.Extensions.Logging;
 using OssmSharp.Runtime;
+using OssmSharp.Runtime.Oem;
 using Xunit;
 
 namespace OssmSharp.Cli.Tests;

@@ -18,7 +18,7 @@ The complete binary version including the source commit and optional -private.
 .OUTPUTS
 None. Throws on failure.
 #>
-[CmdletBinding()]
+[CmdletBinding(SupportsShouldProcess)]
 param(
     [Parameter(Mandatory)][string] $Directory,
     [Parameter(Mandatory)][string] $Version,
@@ -26,16 +26,22 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$InformationPreference = 'Continue'
 Import-Module (Join-Path $PSScriptRoot 'ReleaseTools.psm1') -Force
-Add-Type -Path (Join-Path $PSScriptRoot '../../tests/ReleaseSmoke.cs')
 $Directory = (Resolve-Path -LiteralPath $Directory).Path
 $runtime = if ($IsWindows) { 'win-x64' } elseif ($IsMacOS) { 'osx-arm64' } else { throw 'Windows or macOS is required.' }
 $extension = if ($IsWindows) { 'zip' } else { 'tar.gz' }
+Write-Verbose "Checking $runtime archives in $Directory for version $Version ($InformationalVersion)"
+if (-not $PSCmdlet.ShouldProcess($Directory, "Extract and smoke-test $runtime release archives for $Version")) {
+    return
+}
+Add-Type -Path (Join-Path $PSScriptRoot '../../tests/ReleaseSmoke.cs')
 $scratch = Join-Path ([IO.Path]::GetTempPath()) "OssmSharp-download-check-$([Guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Path $scratch | Out-Null
 Push-Location $scratch
 try {
     foreach ($application in @('OssmSharp.Cli', 'OssmSharp.Web')) {
+        Write-Information "==> Verify $application ($runtime)"
         $archive = Join-Path $Directory "$application-$Version-$runtime.$extension"
         $extracted = Join-Path $scratch $application
         New-Item -ItemType Directory -Path $extracted | Out-Null
