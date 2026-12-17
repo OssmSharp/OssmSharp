@@ -25,11 +25,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="OssmSharp.Web.Tests" />
   </ItemGroup>
-  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'macos'">
-    <BundleResource Include="appsettings.json" LogicalName="appsettings.json" />
-  </ItemGroup>
   <Target Name="BundleStaticWebAssets"
-          BeforeTargets="_CollectBundleResources"
+          BeforeTargets="_SetResourceMetadata;_CollectBundleResources"
           DependsOnTargets="GenerateStaticWebAssetsManifest;StaticWebAssetsPrepareForPublish"
           Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'macos'">
     <ComputeStaticWebAssetsForCurrentProject
