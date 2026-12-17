@@ -163,6 +163,14 @@ public sealed class GuestAccessPolicyTests
 
             using var adminGuestEndpoint = await http.GetAsync("http://127.0.0.1:5112/guest-session", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.NotFound, adminGuestEndpoint.StatusCode);
+
+            using var adminSocketRequest = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:5112/_blazor");
+            adminSocketRequest.Headers.TryAddWithoutValidation("Connection", "Upgrade");
+            adminSocketRequest.Headers.TryAddWithoutValidation("Upgrade", "websocket");
+            adminSocketRequest.Headers.TryAddWithoutValidation("Sec-WebSocket-Version", "13");
+            adminSocketRequest.Headers.TryAddWithoutValidation("Sec-WebSocket-Key", "dGhlIHNhbXBsZSBub25jZQ==");
+            using var adminSocketWithoutOrigin = await http.SendAsync(adminSocketRequest, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Forbidden, adminSocketWithoutOrigin.StatusCode);
         }
         finally
         {

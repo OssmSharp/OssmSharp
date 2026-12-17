@@ -33,6 +33,7 @@ public static class AdminWebApplication
         var app = builder.Build();
         try
         {
+            app.UseWebSockets();
             app.UseLocalAccessPolicy(app.Services.GetRequiredService<IOptions<AdminOptions>>().Value.ListenPort);
             app.UseStaticFiles();
             app.UseAntiforgery();

@@ -8,14 +8,14 @@ description:
 
 # FastMoq with xUnit v3
 
-Use .NET 10, pinned FastMoq v4 and `xunit.v3.mtp-v2` packages, and xUnit `Assert`.
+Use .NET 11, pinned FastMoq v4 and `xunit.v3.mtp-v2` packages, and xUnit `Assert`.
 Keep MTP selected in `global.json`; do not replace it or add VSTest adapters.
 Follow [AGENTS.md](../../../AGENTS.md).
 
 From the repository root:
 
 ```powershell
-dotnet test --project tests/OssmSharp.Web.Api.Tests/OssmSharp.Web.Api.Tests.csproj
+dotnet test --project tests/OssmSharp.Web.Tests/OssmSharp.Web.Tests.csproj
 ```
 
 For filters, test results, and configuration, use [fastmoq-mtp2](../fastmoq-mtp2/SKILL.md).

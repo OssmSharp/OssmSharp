@@ -11,9 +11,6 @@ internal static partial class Log
     [LoggerMessage(EventId = 3, EventName = "LogGuestBrowserConnectionLost", Level = LogLevel.Warning, Message = "Guest browser call {Method} failed; closing control.")]
     internal static partial void BrowserCallFailed(this ILogger<Join> logger, string method, Exception exception);
 
-    [LoggerMessage(EventId = 4, Level = LogLevel.Warning, Message = "Guest API state could not be read; closing the old controller before browser recovery.")]
-    internal static partial void ApiConnectionLost(this ILogger<Join> logger);
-
     [LoggerMessage(EventId = 5, Level = LogLevel.Error, Message = "Guest session {Operation} received an unusable response; automatic recovery ended.")]
     internal static partial void SessionReadFailed(this ILogger<Join> logger, string operation);
 
@@ -28,9 +25,6 @@ internal static partial class Log
 
     [LoggerMessage(EventId = 9, Message = "Guest Send finished with {Status} ({Code}); {CommandsWritten} commands written.")]
     internal static partial void SendFinished(this ILogger<Join> logger, LogLevel level, string status, string? code, int commandsWritten);
-
-    [LoggerMessage(EventId = 10, Level = LogLevel.Warning, Message = "Guest Send did not receive a completed result ({Code}).")]
-    internal static partial void SendFailed(this ILogger<Join> logger, string code, Exception exception);
 
     [LoggerMessage(EventId = 11, Level = LogLevel.Debug, Message = "Guest Send response wait was cancelled because the page is closing; the device result is unknown.")]
     internal static partial void SendCancelled(this ILogger<Join> logger);

@@ -4,6 +4,7 @@ using FastMoq.Extensions;
 using FastMoq.Providers;
 using FastMoq.Providers.MoqProvider;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.JSInterop;
@@ -518,6 +519,30 @@ public sealed class JoinComponentTests : MockerTestBase<Join>, IAsyncDisposable
             Assert.Equal("session-ended", Assert.Single(ended.Arguments));
             Mocks.Verify<IGuestControlSession>(client => client.GuestDisconnectedAsync(ConnectionId), TimesSpec.Once);
         }
+    }
+
+    [Fact]
+    public async Task SendFailureLogsPartialResultWithoutLeakingCredential()
+    {
+        var logger = Mocks.GetOrCreateMock<ILogger<Join>>().AsMoq();
+        logger.Setup(value => value.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+        ComponentTestAccess.Inject(Component, "Logger", logger.Object);
+        SetState(new(true, true, null, Device()));
+        var settings = new BrowserSettings(0, 50, 10, 20, 75);
+        _client.Setup(client => client.SubmitAsync(ConnectionId, It.IsAny<SettingsRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SettingsResponse("set", SettingsResponseStatus.Failed, 2, "device-not-ready"));
+
+        Assert.Equal(new BrowserReply(false, "device-not-ready"), await Component.SubmitSettings(settings));
+
+        var result = Assert.Single(
+            logger.Invocations,
+            invocation => invocation.Method.Name == nameof(ILogger.Log) && ((EventId)invocation.Arguments[1]).Id == 9);
+        Assert.Equal(LogLevel.Warning, result.Arguments[0]);
+        var fields = Assert.IsAssignableFrom<IEnumerable<KeyValuePair<string, object?>>>(result.Arguments[2]).ToDictionary();
+        Assert.Equal("Failed", fields["Status"]);
+        Assert.Equal("device-not-ready", fields["Code"]);
+        Assert.Equal(2, fields["CommandsWritten"]);
+        Assert.DoesNotContain("saved-credential", string.Join(' ', fields.Values));
     }
 
     private static DeviceStateSnapshot Device() => new(0, 50, 10, 20, 50, true, false, true);
