@@ -3,10 +3,12 @@ using FastMoq;
 using FastMoq.Extensions;
 using FastMoq.Providers;
 using FastMoq.Providers.MoqProvider;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
-using OssmSharp.Runtime;
 using OssmSharp.Runtime;
 using OssmSharp.Runtime.Oem;
 using OssmSharp.Web.Control;
@@ -1774,6 +1776,48 @@ public sealed class ControlSessionTests : MockerTestBase<ControlSession>, IAsync
         await Component.GuestDisconnectedAsync("guest-1");
         var state = await Component.GetGuestStateAsync("guest-1", TestContext.Current.CancellationToken);
         Assert.False(state.Joined);
+    }
+
+    [Fact]
+    public async Task OuterContainerDisposesTripleRegisteredControlSessionOnce()
+    {
+        var disposed = false;
+        var device = Mocks.CreateStandaloneFastMock<IOssmDevice>().AsMoq();
+        device.SetupGet(value => value.IsConnected).Returns(true);
+        device.Setup(value => value.DisconnectAsync(It.IsAny<CancellationToken>())).Returns(() =>
+            disposed ? Task.FromException(new ObjectDisposedException(nameof(IOssmDevice))) : Task.CompletedTask);
+        device.Setup(value => value.DisposeAsync()).Returns(() =>
+        {
+            if (disposed)
+            {
+                return ValueTask.FromException(new ObjectDisposedException(nameof(IOssmDevice)));
+            }
+
+            disposed = true;
+            return ValueTask.CompletedTask;
+        });
+
+        var services = new ServiceCollection();
+        services.AddSingleton<Func<string, IOssmDevice>>(_ => device.Object);
+        services.AddSingleton(Mocks.CreateStandaloneFastMock<IDeviceDiscovery>().Instance);
+        services.AddSingleton<TimeProvider>(new FakeTimeProvider());
+        services.AddSingleton(Options.Create(new ControlOptions { DeviceIdentifier = "device-1" }));
+        services.AddSingleton<ILogger<ControlSession>>(NullLogger<ControlSession>.Instance);
+        services.AddSingleton<IControlSession, ControlSession>();
+        services.AddSingleton<IAdminControlSession>(provider => provider.GetRequiredService<IControlSession>());
+        services.AddSingleton<IGuestControlSession>(provider => provider.GetRequiredService<IControlSession>());
+
+        var provider = services.BuildServiceProvider();
+        var control = provider.GetRequiredService<IControlSession>();
+        var admin = provider.GetRequiredService<IAdminControlSession>();
+        var guest = provider.GetRequiredService<IGuestControlSession>();
+        Assert.Same(control, admin);
+        Assert.Same(control, guest);
+
+        await provider.DisposeAsync();
+
+        device.Verify(value => value.DisconnectAsync(It.IsAny<CancellationToken>()), Times.Once);
+        device.Verify(value => value.DisposeAsync(), Times.Once);
     }
 
     private static Exception ConnectionFailure(string code) => code switch
