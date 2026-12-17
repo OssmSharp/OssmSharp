@@ -33,7 +33,7 @@ public static class Request
         JsonObject? jsonArguments = null;
         if (arguments is not null)
         {
-            jsonArguments = new JsonObject();
+            jsonArguments = [];
             foreach (var (name, value) in arguments)
             {
                 jsonArguments.Add(name, JsonValue.Create(value));

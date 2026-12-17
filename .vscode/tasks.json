@@ -5,12 +5,12 @@
       "label": "build web (single process)",
       "type": "process",
       "command": "dotnet",
-      "args": ["build", "${workspaceFolder:OssmSharp}/src/OssmSharp.Web/OssmSharp.Web.csproj", "--framework", "net10.0"],
+      "args": ["build", "${workspaceFolder:OssmSharp}/src/OssmSharp.Web/OssmSharp.Web.csproj", "--framework", "net11.0"],
       "windows": {
-        "args": ["build", "${workspaceFolder:OssmSharp}/src/OssmSharp.Web/OssmSharp.Web.csproj", "--framework", "net10.0-windows10.0.19041.0"]
+        "args": ["build", "${workspaceFolder:OssmSharp}/src/OssmSharp.Web/OssmSharp.Web.csproj", "--framework", "net11.0-windows10.0.19041.0"]
       },
       "osx": {
-        "args": ["build", "${workspaceFolder:OssmSharp}/src/OssmSharp.Web/OssmSharp.Web.csproj", "--framework", "net10.0-macos27.0"]
+        "args": ["build", "${workspaceFolder:OssmSharp}/src/OssmSharp.Web/OssmSharp.Web.csproj", "--framework", "net11.0-macos27.2"]
       },
       "options": {
         "cwd": "${workspaceFolder:OssmSharp}"
@@ -25,7 +25,7 @@
         "build",
         "${workspaceFolder:OssmSharp}/src/OssmSharp.Cli/OssmSharp.Cli.csproj",
         "--framework",
-        "net10.0",
+        "net11.0",
         "--configuration",
         "Debug",
         "--output",
@@ -39,12 +39,18 @@
     {
       "label": "publish CLI",
       "type": "process",
-      "command": "pwsh",
-      "args": ["-NoProfile", "-File", "${workspaceFolder:OssmSharp}/make.ps1", "-Debug"],
+      "command": "dotnet",
+      "args": ["publish", "${workspaceFolder:OssmSharp}/src/OssmSharp.Cli/OssmSharp.Cli.csproj", "-c", "Debug"],
+      "windows": {
+        "args": ["publish", "${workspaceFolder:OssmSharp}/src/OssmSharp.Cli/OssmSharp.Cli.csproj", "-f", "net11.0-windows10.0.19041.0", "-p:PublishProfile=win-x64", "-c", "Debug"]
+      },
+      "osx": {
+        "args": ["publish", "${workspaceFolder:OssmSharp}/src/OssmSharp.Cli/OssmSharp.Cli.csproj", "-f", "net11.0-macos27.2", "-p:PublishProfile=osx-arm64", "-c", "Debug"]
+      },
       "options": {
         "cwd": "${workspaceFolder:OssmSharp}"
       },
-      "problemMatcher": []
+      "problemMatcher": "$msCompile"
     }
   ]
 }

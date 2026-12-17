@@ -58,9 +58,6 @@ dotnet_diagnostic.SA1204.severity = warning
 
 # SA1214: Readonly elements must appear before non-readonly elements
 dotnet_diagnostic.SA1214.severity = warning
-
-# SA1214: Readonly elements must appear before non-readonly elements
-dotnet_diagnostic.SA1214.severity = warning
 # BEGIN EditorConfigGen
 [*.cs]
 csharp_prefer_braces = true:suggestion
@@ -144,7 +141,7 @@ dotnet_diagnostic.CA1058.severity = warning
 # Do not hide base class methods
 dotnet_diagnostic.CA1061.severity = warning
 # Validate arguments of public methods
-dotnet_diagnostic.CA1062.severity = suggestion
+dotnet_diagnostic.CA1062.severity = warning
 # Implement IDisposable correctly
 dotnet_diagnostic.CA1063.severity = error
 # Exceptions should be public
@@ -314,7 +311,7 @@ dotnet_diagnostic.CA1850.severity = warning
 # Possible multiple enumerations of IEnumerable collection
 dotnet_diagnostic.CA1851.severity = warning
 # Seal internal types
-dotnet_diagnostic.CA1852.severity = suggestion
+dotnet_diagnostic.CA1852.severity = warning
 # Unnecessary call to Dictionary.ContainsKey(key)
 dotnet_diagnostic.CA1853.severity = warning
 # Prefer the IDictionary.TryGetValue(TKey, out TValue) method
@@ -366,9 +363,9 @@ dotnet_diagnostic.CA2000.severity = warning
 # Do not lock on objects with weak identity
 dotnet_diagnostic.CA2002.severity = warning
 # Do not directly await a Task
-dotnet_diagnostic.CA2007.severity = suggestion
+dotnet_diagnostic.CA2007.severity = none
 # Do not create tasks without passing a TaskScheduler
-dotnet_diagnostic.CA2008.severity = suggestion
+dotnet_diagnostic.CA2008.severity = warning
 # Do not call ToImmutableCollection on an ImmutableCollection value
 dotnet_diagnostic.CA2009.severity = warning
 # Do not assign property within its setter
@@ -674,7 +671,7 @@ dotnet_diagnostic.IDE0017.severity = suggestion
 # Use expression body for methods
 dotnet_diagnostic.IDE0022.severity = suggestion
 # Use collection initializers
-dotnet_diagnostic.IDE0028.severity = suggestion
+dotnet_diagnostic.IDE0028.severity = warning
 # Null check can be simplified
 dotnet_diagnostic.IDE0029.severity = suggestion
 # Use null propagation
@@ -704,9 +701,13 @@ dotnet_diagnostic.IDE0160.severity = suggestion
 # Use file-scoped namespace
 dotnet_diagnostic.IDE0161.severity = suggestion
 # Use primary constructor
-dotnet_diagnostic.IDE0290.severity = suggestion
+dotnet_diagnostic.IDE0290.severity = warning
 # Use collection expression for array
-dotnet_diagnostic.IDE0300.severity = suggestion
+dotnet_diagnostic.IDE0300.severity = warning
+# Use collection expression for empty
+dotnet_diagnostic.IDE0301.severity = warning
+# Use collection expression for fluent
+dotnet_diagnostic.IDE0305.severity = warning
 # Assembly paths in single-file apps
 dotnet_diagnostic.IL3000.severity = warning
 # Keywords Must Be Spaced Correctly
@@ -853,13 +854,17 @@ dotnet_style_coalesce_expression = true:suggestion
 dotnet_style_collection_initializer = true:suggestion
 dotnet_style_null_propagation = true:suggestion
 dotnet_style_object_initializer = true:suggestion
-dotnet_style_prefer_collection_expression = when_types_exactly_match:suggestion
+dotnet_style_prefer_collection_expression = when_types_exactly_match:warning
 dotnet_style_prefer_compound_assignment = true:suggestion
 dotnet_style_readonly_field = true:suggestion
 dotnet_style_require_accessibility_modifiers = omit_if_default:suggestion
 # END EditorConfigGen
 
-[tests/OssmSharp.Web.Api.Tests/{StateOnlyRenderer,ComponentTestAccess}.cs]
+# Enforce ConfigureAwait(false) in library code
+[src/OssmSharp.Runtime.Oem/**.cs]
+dotnet_diagnostic.CA2007.severity = warning
+
+[tests/OssmSharp.Web.Tests/{StateOnlyRenderer,ComponentTestAccess}.cs]
 # These test-only helpers intentionally inspect render trees and dispatch component lifecycle.
 # Browser tests cover real rendering; production code retains this diagnostic.
 dotnet_diagnostic.BL0006.severity = none

@@ -141,7 +141,7 @@ Only one guest can be active at a time.
   app uses those ports, add these settings to your usual start command:
 
 ```text
---OSSM:Web:GuestPort=5101 --OSSM:Web:AdminPort=5102 --OSSM:Web:ApiPort=5103
+--OSSM:Web:GuestPort=5101 --OSSM:Web:AdminPort=5102
 ```
 
   Open `http://127.0.0.1:5102` for the controls and point your guest tunnel at

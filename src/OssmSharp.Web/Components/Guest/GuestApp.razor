@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <base href="/" />
+    <link rel="stylesheet" href="controls.css" />
+    @* Keep an app-owned sibling after HeadOutlet; extensions can remove trailing injected nodes. *@
+    <HeadOutlet @rendermode="InteractiveServer" />
+    <link rel="stylesheet" href="guest.css" />
+</head>
+<body>
+    <MainLayout>
+        @switch (Page)
+        {
+            case "join":
+                <Join @rendermode="InteractiveServer" />
+                break;
+            case "home":
+                <Home />
+                break;
+            default:
+                <NotFound />
+                break;
+        }
+    </MainLayout>
+    <script src="_framework/blazor.web.js" autostart="false"></script>
+    <script id="guest-start" type="module" src="@Assets["guest-start.js"]"
+            data-controller="@Assets["guest-session.js"]"></script>
+</body>
+</html>
+
+@code {
+    [Parameter]
+    public string Page { get; set; } = "not-found";
+}

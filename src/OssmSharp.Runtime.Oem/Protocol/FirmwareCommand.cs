@@ -46,6 +46,8 @@ internal readonly record struct FirmwareCommand
     /// <summary>
     /// Gets the pattern identifier or raw whole-number percentage; for Speed, the firmware velocity from zero through 100.
     /// </summary>
-    /// <remarks>No speed conversion or rounding is performed on this transport value.</remarks>
+    /// <remarks>
+    /// No speed conversion or rounding is performed on this transport value.
+    /// </remarks>
     public int Value { get; }
 }

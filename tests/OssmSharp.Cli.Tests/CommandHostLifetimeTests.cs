@@ -9,11 +9,11 @@ namespace OssmSharp.Cli.Tests;
 public sealed class CommandHostLifetimeTests : MockerTestBase<object>
 {
     protected override Action<Mocker> SetupMocksAction => mocks =>
-        mocks.AddType<PromptInterruptState>(new PromptInterruptState());
+        mocks.AddType<IPromptInterruptState>(new PromptInterruptState());
 
     protected override Func<Mocker, object> CreateComponentAction => mocks => new CommandHostLifetime(
         mocks.GetOrCreateMock<IHostApplicationLifetime>().Instance,
-        mocks.GetRequiredObject<PromptInterruptState>());
+        mocks.GetRequiredObject<IPromptInterruptState>());
 
     private new CommandHostLifetime Component => (CommandHostLifetime)base.Component;
 
@@ -30,7 +30,7 @@ public sealed class CommandHostLifetimeTests : MockerTestBase<object>
     [Fact]
     public void InterruptLeavesActiveCommandCancellationToPrompt()
     {
-        var interruptState = Mocks.GetRequiredObject<PromptInterruptState>();
+        var interruptState = Mocks.GetRequiredObject<IPromptInterruptState>();
         using var lifetime = Component;
         interruptState.BeginCommand();
 
@@ -47,7 +47,7 @@ public sealed class CommandHostLifetimeTests : MockerTestBase<object>
     [Fact]
     public void InterruptStopsApplicationAfterTrackedCommandCompletes()
     {
-        var interruptState = Mocks.GetRequiredObject<PromptInterruptState>();
+        var interruptState = Mocks.GetRequiredObject<IPromptInterruptState>();
         using var lifetime = Component;
         interruptState.BeginCommand();
         interruptState.TrackCommand(Task.CompletedTask);

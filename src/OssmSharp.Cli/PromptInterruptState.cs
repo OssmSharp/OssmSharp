@@ -1,15 +1,26 @@
 namespace OssmSharp.Cli;
 
-internal sealed class PromptInterruptState
+internal interface IPromptInterruptState
+{
+    bool IsCommandPending { get; }
+
+    void BeginCommand();
+
+    void TrackCommand(Task operation);
+
+    void EndCommand();
+}
+
+internal sealed class PromptInterruptState : IPromptInterruptState
 {
     private static readonly Task PendingCommand = new TaskCompletionSource().Task;
     private Task? command;
 
-    internal bool IsCommandPending => Volatile.Read(ref command) is { IsCompleted: false };
+    public bool IsCommandPending => Volatile.Read(ref command) is { IsCompleted: false };
 
-    internal void BeginCommand() => Volatile.Write(ref command, PendingCommand);
+    public void BeginCommand() => Volatile.Write(ref command, PendingCommand);
 
-    internal void TrackCommand(Task operation) => Volatile.Write(ref command, operation);
+    public void TrackCommand(Task operation) => Volatile.Write(ref command, operation);
 
-    internal void EndCommand() => Volatile.Write(ref command, null);
+    public void EndCommand() => Volatile.Write(ref command, null);
 }

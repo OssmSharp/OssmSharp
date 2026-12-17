@@ -38,7 +38,7 @@ internal static class Program
             var identifier = parsed.GetValue(device);
             if (Console.IsInputRedirected)
             {
-                await error.WriteLineAsync(CliStrings.Error("prompt", CliStrings.RedirectedInput)).ConfigureAwait(false);
+                await error.WriteLineAsync(CliStrings.Error("prompt", CliStrings.RedirectedInput), token).ConfigureAwait(false);
                 return 1;
             }
 

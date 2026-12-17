@@ -1,0 +1,13 @@
+<ControlLayout Label="Guest controls" ShowHeader="false">
+    <ChildContent>
+        <InlineNotification Variant="warning" Role="alert" data-testid="guest-disconnected">
+            <span data-session-message>Connection lost. Reconnecting automatically. Motion will not restart.</span>
+        </InlineNotification>
+        @ChildContent
+    </ChildContent>
+</ControlLayout>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

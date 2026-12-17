@@ -27,7 +27,8 @@ public sealed class PromptCommandTests : MockerTestBase<PromptCommand>, IAsyncDi
         device.Setup(value => value.DisposeAsync()).Returns(ValueTask.CompletedTask);
         mocks.AddType(context.Discovery);
         mocks.AddType<Func<string, IOssmDevice>>(identifier => createDevice(identifier));
-        mocks.AddType(new PromptHandlerFactory(
+        mocks.AddType<Func<IOssmDevice, IPromptHandler>>(promptDevice => new PromptHandler(
+            promptDevice,
             input,
             output,
             error,

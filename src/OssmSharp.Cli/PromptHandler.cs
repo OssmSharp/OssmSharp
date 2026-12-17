@@ -14,8 +14,7 @@ internal sealed class PromptHandler : IPromptHandler
     private readonly IPromptInput input;
     private readonly TextWriter output;
     private readonly TextWriter error;
-    private readonly PromptConsole? console;
-    private readonly PromptInterruptState interruptState;
+    private readonly IPromptInterruptState interruptState;
     private readonly string success;
     private readonly string warning;
     private readonly string failure;
@@ -57,13 +56,12 @@ internal sealed class PromptHandler : IPromptHandler
         TextWriter output,
         TextWriter error,
         PromptConsole? console = null,
-        PromptInterruptState? interruptState = null)
+        IPromptInterruptState? interruptState = null)
     {
         this.device = device;
         this.input = input;
         this.output = console?.Output ?? TextWriter.Synchronized(output);
         this.error = console?.Error ?? TextWriter.Synchronized(error);
-        this.console = console;
         this.interruptState = interruptState ?? new PromptInterruptState();
         success = console?.Success ?? string.Empty;
         warning = console?.Warning ?? string.Empty;
@@ -121,7 +119,7 @@ internal sealed class PromptHandler : IPromptHandler
 
                 if (line.Length > 4096)
                 {
-                    await error.WriteLineAsync(CliStrings.Error("input", CliStrings.OversizedInput, failure, errorReset)).ConfigureAwait(false);
+                    await error.WriteLineAsync(CliStrings.Error("input", CliStrings.OversizedInput, failure, errorReset), cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
@@ -136,14 +134,14 @@ internal sealed class PromptHandler : IPromptHandler
                         if (missing.Length > 0)
                         {
                             var usage = $"{command.Name} {string.Join(" ", arguments.Select(argument => $"<{argument.Name}>"))}";
-                            await error.WriteLineAsync(CliStrings.Error("set", CliStrings.MissingArguments(string.Join(", ", missing), usage), failure, errorReset)).ConfigureAwait(false);
+                            await error.WriteLineAsync(CliStrings.Error("set", CliStrings.MissingArguments(string.Join(", ", missing), usage), failure, errorReset), cancellationToken).ConfigureAwait(false);
                             continue;
                         }
                     }
 
                     foreach (var issue in parsed.Errors)
                     {
-                        await error.WriteLineAsync(CliStrings.Error("input", issue.Message, failure, errorReset)).ConfigureAwait(false);
+                        await error.WriteLineAsync(CliStrings.Error("input", issue.Message, failure, errorReset), cancellationToken).ConfigureAwait(false);
                     }
 
                     continue;
@@ -326,20 +324,23 @@ internal sealed class PromptHandler : IPromptHandler
             return;
         }
 
-        stopTask = ObserveAsync("stop", async () =>
-        {
-            var pending = device.EmergencyStopAsync(CancellationToken.None);
-            try
+        stopTask = ObserveAsync(
+            "stop",
+            async () =>
             {
-                await error.WriteLineAsync(CliStrings.StopProgress).ConfigureAwait(false);
-            }
-            finally
-            {
-                await pending.ConfigureAwait(false);
-            }
+                var pending = device.EmergencyStopAsync(CancellationToken.None);
+                try
+                {
+                    await error.WriteLineAsync(CliStrings.StopProgress).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await pending.ConfigureAwait(false);
+                }
 
-            await output.WriteLineAsync(CliStrings.StopCompleted(success, outputReset)).ConfigureAwait(false);
-        });
+                await output.WriteLineAsync(CliStrings.StopCompleted(success, outputReset)).ConfigureAwait(false);
+            },
+            CancellationToken.None);
         await stopTask.ConfigureAwait(false);
     }
 
@@ -363,8 +364,9 @@ internal sealed class PromptHandler : IPromptHandler
 
     private async Task StatusAsync(CancellationToken cancellationToken)
     {
-        var state = await device.GetStateAsync(bypassCache: true, cancellationToken).ConfigureAwait(false);
-        await output.WriteLineAsync(CliStrings.Status(state!, success, outputReset)).ConfigureAwait(false);
+        var state = await device.GetStateAsync(bypassCache: true, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("Device state is unavailable.");
+        await output.WriteLineAsync(CliStrings.Status(state, success, outputReset), cancellationToken).ConfigureAwait(false);
     }
 
     private void Help(string? command)
@@ -378,28 +380,17 @@ internal sealed class PromptHandler : IPromptHandler
         quitting = true;
     }
 
-    private async Task ObserveAsync(string operation, Func<Task> action, CancellationToken cancellationToken = default)
+    private async Task ObserveAsync(string operation, Func<Task> action, CancellationToken cancellationToken)
     {
         try
         {
             await action().ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (sessionToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (sessionToken.IsCancellationRequested || cancellationToken.IsCancellationRequested)
         {
             try
             {
-                await output.WriteLineAsync(CliStrings.OperationCancelled(operation, warning, outputReset)).ConfigureAwait(false);
-            }
-            catch (Exception exception)
-            {
-                await FailAsync(operation, exception).ConfigureAwait(false);
-            }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            try
-            {
-                await output.WriteLineAsync(CliStrings.OperationCancelled(operation, warning, outputReset)).ConfigureAwait(false);
+                await output.WriteLineAsync(CliStrings.OperationCancelled(operation, warning, outputReset), CancellationToken.None).ConfigureAwait(false);
             }
             catch (Exception exception)
             {

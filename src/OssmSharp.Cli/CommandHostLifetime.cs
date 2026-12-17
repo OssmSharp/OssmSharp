@@ -5,7 +5,7 @@ namespace OssmSharp.Cli;
 
 internal sealed class CommandHostLifetime(
     IHostApplicationLifetime applicationLifetime,
-    PromptInterruptState interruptState) : IHostLifetime, IDisposable
+    IPromptInterruptState interruptState) : IHostLifetime, IDisposable
 {
     private PosixSignalRegistration? terminationRegistration;
     private bool listening;

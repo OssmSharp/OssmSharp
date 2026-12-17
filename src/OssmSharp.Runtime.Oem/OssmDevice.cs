@@ -416,6 +416,8 @@ public sealed class OssmDevice : IOssmDevice
             throw;
         }
     },
+        requiresConnection: false,
+        connectionToken: CancellationToken.None,
         cancellationToken: cancellationToken);
     }
 
@@ -463,6 +465,8 @@ public sealed class OssmDevice : IOssmDevice
             await CleanupAsync(pendingStop).ConfigureAwait(false);
             return true;
         },
+            requiresConnection: false,
+            connectionToken: CancellationToken.None,
             cancellationToken: CancellationToken.None).ConfigureAwait(false);
     }
 
@@ -514,6 +518,7 @@ public sealed class OssmDevice : IOssmDevice
             var result = await ExecuteAsync(
                 _ => ApplySettingsAsync(current),
                 requiresConnection: true,
+                connectionToken: CancellationToken.None,
                 cancellationToken: current.PendingCancellation.Token).ConfigureAwait(false);
             logger.SettingsFinished(result.Status, result.CommandsWritten);
             return result;
@@ -684,6 +689,7 @@ public sealed class OssmDevice : IOssmDevice
             return Task.FromResult(true);
         },
             requiresConnection: true,
+            connectionToken: CancellationToken.None,
             cancellationToken: cancellationToken);
     }
 
@@ -1223,7 +1229,7 @@ public sealed class OssmDevice : IOssmDevice
     /// Reset uses the token only for gate admission; its enabling step ignores it.
     /// The operation determines which waits use this token; it never cancels an already issued GATT transfer.
     /// </remarks>
-    private async Task<T> ExecuteAsync<T>(Func<CancellationToken, Task<T>> operation, bool requiresConnection = false, CancellationToken connectionToken = default, CancellationToken cancellationToken = default)
+    private async Task<T> ExecuteAsync<T>(Func<CancellationToken, Task<T>> operation, bool requiresConnection, CancellationToken connectionToken, CancellationToken cancellationToken)
     {
         CancellationTokenSource waiting;
         lock (sync)
@@ -2144,7 +2150,7 @@ public sealed class OssmDevice : IOssmDevice
         DeviceState observation;
         try
         {
-            observation = DeviceState.FromBytes(data.AsMemory(StreamHeaderBytes));
+            observation = DeviceState.FromBytes(data.AsSpan(StreamHeaderBytes));
         }
         catch (InvalidDataException exception)
         {

@@ -4,28 +4,19 @@ using Shiny.BluetoothLE;
 
 namespace OssmSharp.Runtime.Oem;
 
-/// <inheritdoc />
-public sealed class DeviceDiscovery : IDeviceDiscovery
+/// <summary>
+/// Discovers devices advertising the fixed OSSM bluetooth service using Shiny.
+/// </summary>
+/// <param name="manager">The host-owned Shiny bluetooth manager.</param>
+/// <param name="timeProvider">The clock used to bound each scan.</param>
+/// <exception cref="ArgumentNullException">
+/// <paramref name="manager"/> or <paramref name="timeProvider"/> is <see langword="null"/>.
+/// </exception>
+public sealed class DeviceDiscovery(IBleManager manager, TimeProvider timeProvider) : IDeviceDiscovery
 {
-    private readonly IBleManager manager;
-    private readonly TimeProvider timeProvider;
+    private readonly IBleManager manager = manager ?? throw new ArgumentNullException(nameof(manager));
+    private readonly TimeProvider timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     private int scanning;
-
-    /// <summary>
-    /// Initializes discovery using the application's bluetooth manager and clock.
-    /// </summary>
-    /// <param name="manager">The host-owned Shiny bluetooth manager.</param>
-    /// <param name="timeProvider">The clock used to bound each scan.</param>
-    /// <exception cref="ArgumentNullException">
-    /// <paramref name="manager"/> or <paramref name="timeProvider"/> is <see langword="null"/>.
-    /// </exception>
-    public DeviceDiscovery(IBleManager manager, TimeProvider timeProvider)
-    {
-        ArgumentNullException.ThrowIfNull(manager);
-        ArgumentNullException.ThrowIfNull(timeProvider);
-        this.manager = manager;
-        this.timeProvider = timeProvider;
-    }
 
     /// <inheritdoc />
     public Task<IReadOnlyList<DiscoveredDevice>> ScanAsync(CancellationToken cancellationToken = default)

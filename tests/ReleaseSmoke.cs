@@ -19,7 +19,7 @@ public static class ReleaseSmoke
     /// </summary>
     /// <param name="executable">The extracted native executable.</param>
     /// <param name="workingDirectory">An isolated writable directory.</param>
-    /// <returns>A task that completes when the checks and process cleanup finish.</returns>
+    /// <returns>Completion after the checks and process cleanup finish.</returns>
     public static async Task CheckWebAsync(string executable, string workingDirectory)
     {
         await CheckEnvironmentAsync(executable, workingDirectory, "Production");
@@ -28,7 +28,7 @@ public static class ReleaseSmoke
 
     private static async Task CheckEnvironmentAsync(string executable, string workingDirectory, string environment)
     {
-        var listeners = Enumerable.Range(0, 3).Select(_ => new TcpListener(IPAddress.Loopback, 0)).ToArray();
+        var listeners = Enumerable.Range(0, 2).Select(_ => new TcpListener(IPAddress.Loopback, 0)).ToArray();
         int[] ports;
         try
         {
@@ -56,9 +56,8 @@ public static class ReleaseSmoke
             key.StartsWith("Logging__", StringComparison.OrdinalIgnoreCase) ||
             key.StartsWith("OTEL_", StringComparison.OrdinalIgnoreCase)).ToArray())
             start.Environment.Remove(key);
-        start.Environment["OSSM__Web__ApiPort"] = ports[0].ToString();
-        start.Environment["OSSM__Web__GuestPort"] = ports[1].ToString();
-        start.Environment["OSSM__Web__AdminPort"] = ports[2].ToString();
+        start.Environment["OSSM__Web__GuestPort"] = ports[0].ToString();
+        start.Environment["OSSM__Web__AdminPort"] = ports[1].ToString();
         start.Environment["OSSM__Control__DeviceIdentifier"] = "";
         start.Environment["OSSM__Guest__Hostname"] = "";
         var logDirectory = Path.Combine(workingDirectory, environment == "Production" ? "logs" : "configured-logs");
@@ -117,13 +116,14 @@ public static class ReleaseSmoke
             }
             foreach (var path in new[]
             {
-                origins[2] + "/",
-                origins[2] + "/admin.css",
-                origins[1] + "/guest.css",
-                origins[2] + "/_content/OssmSharp.Web.Common/controls.css",
-                origins[1] + "/_content/OssmSharp.Web.Common/controls.css",
-                origins[2] + "/_framework/blazor.web.js",
+                origins[1] + "/",
+                origins[0] + "/join",
+                origins[1] + "/admin.css",
+                origins[0] + "/guest.css",
+                origins[1] + "/controls.css",
+                origins[0] + "/controls.css",
                 origins[1] + "/_framework/blazor.web.js",
+                origins[0] + "/_framework/blazor.web.js",
             })
             {
                 using var response = await http.GetAsync(path);

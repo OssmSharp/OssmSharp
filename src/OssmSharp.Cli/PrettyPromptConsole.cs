@@ -7,7 +7,6 @@ internal sealed class PrettyPromptConsole(TextWriter output, TextWriter error) :
     private const string CompletionReservation = "\n\n\n\u001b[3A";
     private static readonly ConsoleKeyInfo InterruptKey = new('\0', ConsoleKey.C, shift: false, alt: false, control: true);
     private readonly IConsole system = new SystemConsole();
-    private CancellationToken cancellationToken;
     private bool completionRowAdjustmentPending;
 
     internal PrettyPromptConsole(TextWriter output, TextWriter error, IConsole system)
@@ -53,10 +52,7 @@ internal sealed class PrettyPromptConsole(TextWriter output, TextWriter error) :
         set => system.CaptureControlC = value;
     }
 
-    internal CancellationToken CancellationToken
-    {
-        set => cancellationToken = value;
-    }
+    internal CancellationToken CancellationToken { get; set; }
 
     public void Clear() => system.Clear();
 
@@ -68,7 +64,7 @@ internal sealed class PrettyPromptConsole(TextWriter output, TextWriter error) :
     {
         while (!system.KeyAvailable)
         {
-            if (cancellationToken.WaitHandle.WaitOne(TimeSpan.FromMilliseconds(30)))
+            if (CancellationToken.WaitHandle.WaitOne(TimeSpan.FromMilliseconds(30)))
             {
                 return InterruptKey;
             }

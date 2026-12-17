@@ -68,8 +68,8 @@ for policy setup. The publication job already grants `id-token: write`.
 
 ## Optional local checks
 
-Use the SDK in [global.json](../global.json), PowerShell 7.4+, and Pester 6+.
-Native builds need Windows x64 or Apple silicon with Xcode 27 and the .NET
+Use the SDK in [global.json](../global.json), PowerShell 7.4+, Node.js, and Pester 6+.
+Native builds need Windows x64 or Apple silicon with Xcode 27.2 and the .NET
 macOS workload.
 
 ```powershell

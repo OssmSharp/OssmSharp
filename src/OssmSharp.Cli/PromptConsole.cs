@@ -1,35 +1,25 @@
 namespace OssmSharp.Cli;
 
-internal sealed class PromptConsole
+internal sealed class PromptConsole(TextWriter output, TextWriter error, bool colourOutput = false, bool colourError = false)
 {
     private const string SuccessColour = "\u001b[32m";
     private const string WarningColour = "\u001b[33m";
     private const string ErrorColour = "\u001b[31m";
     private const string ResetColour = "\u001b[0m";
-    internal PromptConsole(TextWriter output, TextWriter error, bool colourOutput = false, bool colourError = false)
-    {
-        Output = TextWriter.Synchronized(output);
-        Error = TextWriter.Synchronized(error);
-        Success = colourOutput ? SuccessColour : string.Empty;
-        Warning = colourOutput ? WarningColour : string.Empty;
-        Failure = colourError ? ErrorColour : string.Empty;
-        OutputReset = colourOutput ? ResetColour : string.Empty;
-        ErrorReset = colourError ? ResetColour : string.Empty;
-    }
 
-    public TextWriter Output { get; }
+    public TextWriter Output { get; } = TextWriter.Synchronized(output);
 
-    public TextWriter Error { get; }
+    public TextWriter Error { get; } = TextWriter.Synchronized(error);
 
-    public string Success { get; }
+    public string Success { get; } = colourOutput ? SuccessColour : string.Empty;
 
-    public string Warning { get; }
+    public string Warning { get; } = colourOutput ? WarningColour : string.Empty;
 
-    public string Failure { get; }
+    public string Failure { get; } = colourError ? ErrorColour : string.Empty;
 
-    public string OutputReset { get; }
+    public string OutputReset { get; } = colourOutput ? ResetColour : string.Empty;
 
-    public string ErrorReset { get; }
+    public string ErrorReset { get; } = colourError ? ResetColour : string.Empty;
 
     internal static PromptConsole FromConsole(TextWriter output, TextWriter error) => new(
         output,

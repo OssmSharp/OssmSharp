@@ -63,7 +63,7 @@ the test fails for the intended reason, then fix and rerun that scope.
 From the root:
 
 ```powershell
-dotnet test --project tests/OssmSharp.Web.Api.Tests/OssmSharp.Web.Api.Tests.csproj
+dotnet test --project tests/OssmSharp.Web.Tests/OssmSharp.Web.Tests.csproj
 ```
 
 Use `--project`, not a positional path. MTP options follow directly; no extra

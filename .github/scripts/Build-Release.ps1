@@ -16,7 +16,7 @@ pwsh -File ./.github/scripts/Build-Release.ps1 -Tag v0.1.0
 .OUTPUTS
 System.String. Build and verification diagnostics.
 #>
-[CmdletBinding()]
+[CmdletBinding(SupportsShouldProcess)]
 param([string] $Tag)
 
 $ErrorActionPreference = 'Stop'
@@ -25,8 +25,12 @@ Import-Module (Join-Path $PSScriptRoot 'ReleaseTools.psm1') -Force
 $root = Split-Path (Split-Path $PSScriptRoot)
 $metadata = Get-ReleaseMetadata $root -Tag $Tag
 $runtime = if ($IsWindows) { 'win-x64' } elseif ($IsMacOS) { 'osx-arm64' } else { throw 'Windows or macOS is required.' }
-$framework = if ($IsWindows) { 'net10.0-windows10.0.19041.0' } else { 'net10.0-macos27.0' }
+$framework = if ($IsWindows) { 'net11.0-windows10.0.19041.0' } else { 'net11.0-macos27.2' }
 $output = Join-Path $root ".artifacts/release/$runtime"
+Write-Verbose "Release root: $root; runtime: $runtime; framework: $framework; output: $output"
+if (-not $PSCmdlet.ShouldProcess($output, "Build, test, and package $runtime release $($metadata.InformationalVersion)")) {
+    return
+}
 if (Test-Path -LiteralPath $output) {
     Remove-Item -LiteralPath $output -Recurse -Force
 }
@@ -35,11 +39,6 @@ New-Item -ItemType Directory -Path $downloads, (Join-Path $output 'results') | O
 Push-Location $root
 try {
     Write-Information "Building $runtime at $($metadata.InformationalVersion)."
-    foreach ($executableExtension in @('', '.exe')) {
-        Invoke-CheckedCommand dotnet @('msbuild', 'tests/WebPublish.Tests.proj',
-            '-p:TargetFramework=net10.0', "-p:TestExecutableExtension=$executableExtension",
-            '-verbosity:minimal') | Out-Host
-    }
     Invoke-CheckedCommand dotnet @('build', 'OssmSharp.slnx', '-c', 'Release',
         '-p:ContinuousIntegrationBuild=true', '--verbosity', 'quiet',
         "-bl:$output/build-{}.binlog") | Out-Host
@@ -57,6 +56,13 @@ try {
     if ($result.FailedCount -ne 0 -or $result.PassedCount -eq 0) {
         throw "Pester checks failed or selected no tests ($($result.FailedCount) failures)."
     }
+
+    $jsTests = @(Get-ChildItem -LiteralPath (Join-Path $root 'tests/OssmSharp.Web.Tests/js') -Filter '*.test.mjs' |
+        Sort-Object Name | ForEach-Object { $_.FullName })
+    if ($jsTests.Count -eq 0) {
+        throw 'No browser JavaScript unit tests were found.'
+    }
+    Invoke-CheckedCommand node (@('--experimental-vm-modules', '--test') + $jsTests) | Out-Host
 
     foreach ($application in @('OssmSharp.Cli', 'OssmSharp.Web')) {
         $project = Join-Path $root "src/$application/$application.csproj"
@@ -100,6 +106,7 @@ try {
     if ($IsMacOS) {
         Invoke-CheckedCommand dotnet @('pack', 'src/OssmSharp.Runtime.Oem/OssmSharp.Runtime.Oem.csproj',
             '-c', 'Release', '-p:PackAllPlatforms=true', '-p:ContinuousIntegrationBuild=true',
+            '-p:TreatWarningsAsErrors=true',
             '-o', $downloads, '--verbosity', 'quiet', "-bl:$output/pack-{}.binlog") | Out-Host
         Write-Information 'Cross-platform NuGet package created.'
     }
