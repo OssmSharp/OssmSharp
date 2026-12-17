@@ -2,10 +2,13 @@ using FastMoq;
 using FastMoq.Extensions;
 using FastMoq.Providers;
 using FastMoq.Providers.MoqProvider;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Moq;
 using OssmSharp.Web;
+using OssmSharp.Web.Control;
+using OssmSharp.Web.Models;
 using Xunit;
 
 namespace OssmSharp.Web.Tests;
@@ -163,6 +166,29 @@ public sealed class WebApplicationsTests : MockerTestBase<WebApplications>, IAsy
         Assert.Equal(
             ["start0", "start1", "stop1", "dispose1", "stop0", "dispose0"],
             actions);
+    }
+
+    [Theory]
+    [InlineData("OSSM:Guest:GuestPort", "5101")]
+    [InlineData("OSSM:Admin:ListenPort", "5102")]
+    public void WebApplicationFactoryRejectsDirectInnerPortOverrides(string key, string value)
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection([new(key, value)])
+            .Build();
+        var env = Mocks.CreateStandaloneFastMock<IHostEnvironment>().AsMoq();
+        env.SetupGet(e => e.EnvironmentName).Returns(Environments.Production);
+        env.SetupGet(e => e.ContentRootPath).Returns(AppContext.BaseDirectory);
+        var factory = new WebApplicationFactory(
+            config,
+            env.Object,
+            Options.Create(new WebOptions()),
+            Options.Create(new GuestOptions()),
+            Options.Create(new FileLoggingOptions { Directory = Path.GetTempPath() }),
+            Mocks.CreateStandaloneFastMock<IAdminControlSession>().Instance,
+            Mocks.CreateStandaloneFastMock<IGuestControlSession>().Instance);
+
+        Assert.Throws<InvalidOperationException>(() => factory.Create(0));
     }
 
     public async ValueTask DisposeAsync()

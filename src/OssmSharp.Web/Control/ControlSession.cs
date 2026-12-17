@@ -44,6 +44,7 @@ public sealed class ControlSession : IControlSession, IAsyncDisposable
     private CancellationTokenSource? _workCancellation;
     private CancellationTokenSource? _stopCancellation;
     private Task _workCleanup = Task.CompletedTask;
+    private Task? _disposal;
     private bool _resettingPosition;
 
     /// <summary>
@@ -522,6 +523,7 @@ public sealed class ControlSession : IControlSession, IAsyncDisposable
     /// <inheritdoc />
     public async Task ShutdownAsync()
     {
+        IOssmDevice? device;
         Task? selectionStop;
         Task workCleanup;
         lock (_sync)
@@ -529,6 +531,7 @@ public sealed class ControlSession : IControlSession, IAsyncDisposable
             _shuttingDown = true;
             ClearGuestLocked();
             DiscardDisconnectedWorkLocked();
+            device = _device;
             workCleanup = _workCleanup;
             selectionStop = _selectionCancellation is { } cancellation && _selection is { IsCompleted: false } selection
                 ? CancelSelectionAsync(cancellation, selection)
@@ -542,7 +545,7 @@ public sealed class ControlSession : IControlSession, IAsyncDisposable
                 await selectionStop.ConfigureAwait(false);
             }
 
-            if (_device is { } device)
+            if (device is not null)
             {
                 await device.DisconnectAsync().ConfigureAwait(false);
             }
@@ -557,31 +560,15 @@ public sealed class ControlSession : IControlSession, IAsyncDisposable
     /// Cancels discovery, disposes the session-owned device, and clears invitation capability material.
     /// </summary>
     /// <returns>Completion of device cleanup and invitation clearing.</returns>
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
-        try
+        Task disposal;
+        lock (_sync)
         {
-            await ShutdownAsync().ConfigureAwait(false);
+            disposal = _disposal ??= DisposeCoreAsync();
         }
-        finally
-        {
-            try
-            {
-                if (_device is { } device)
-                {
-                    device.StateChanged -= DeviceStateChanged;
-                    await device.DisposeAsync().ConfigureAwait(false);
-                }
-            }
-            finally
-            {
-                _selectionCancellation?.Dispose();
-                CryptographicOperations.ZeroMemory(_invitationHash);
-                CryptographicOperations.ZeroMemory(_guestCredentialHash);
-                _invitationHash = [];
-                _invitationToken = string.Empty;
-            }
-        }
+
+        return new ValueTask(disposal);
     }
 
     private static async Task CancelSelectionAsync(CancellationTokenSource cancellation, Task selection)
@@ -638,6 +625,41 @@ public sealed class ControlSession : IControlSession, IAsyncDisposable
             catch
             {
                 // Abandoned caller waits observe faults here to avoid UnobservedTaskException.
+            }
+        }
+    }
+
+    private async Task DisposeCoreAsync()
+    {
+        try
+        {
+            await ShutdownAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            try
+            {
+                IOssmDevice? device;
+                lock (_sync)
+                {
+                    device = _device;
+                    _device = null;
+                }
+
+                if (device is not null)
+                {
+                    device.StateChanged -= DeviceStateChanged;
+                    await device.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                _selectionCancellation?.Dispose();
+                _selectionCancellation = null;
+                CryptographicOperations.ZeroMemory(_invitationHash);
+                CryptographicOperations.ZeroMemory(_guestCredentialHash);
+                _invitationHash = [];
+                _invitationToken = string.Empty;
             }
         }
     }

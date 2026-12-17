@@ -36,6 +36,13 @@ public sealed class WebApplicationFactory(
             _ => throw new ArgumentOutOfRangeException(nameof(index)),
         };
 
+        if (_configuration["OSSM:Admin:ListenPort"] is not null
+            || _configuration["OSSM:Guest:GuestPort"] is not null)
+        {
+            throw new InvalidOperationException(
+                "Configure listener ports under OSSM:Web:AdminPort and OSSM:Web:GuestPort, not OSSM:Admin:ListenPort or OSSM:Guest:GuestPort.");
+        }
+
         var assemblyName = typeof(WebApplicationFactory).Assembly.GetName().Name ?? "OssmSharp.Web";
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -45,12 +52,6 @@ public sealed class WebApplicationFactory(
             WebRootPath = Path.Combine(_environment.ContentRootPath, "wwwroot"),
         });
         builder.Configuration.AddConfiguration(_configuration);
-        if (builder.Configuration.GetSection("Kestrel").Exists()
-            || builder.Configuration.GetValue<bool>("preferHostingUrls"))
-        {
-            throw new InvalidOperationException(
-                "Listener overrides are not supported. Configure the two loopback ports under OSSM:Web.");
-        }
 
         var settings = _webOptions.Value;
         var guestHostname = _guestOptions.Value.Hostname;

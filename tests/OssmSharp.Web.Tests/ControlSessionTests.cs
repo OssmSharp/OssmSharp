@@ -1709,6 +1709,31 @@ public sealed class ControlSessionTests : MockerTestBase<ControlSession>, IAsync
         }
     }
 
+    [Fact]
+    public async Task RepeatedDisposalThroughMultipleRoleRegistrationsDisposesDeviceOnce()
+    {
+        var disposed = false;
+        Device.Setup(device => device.DisconnectAsync(It.IsAny<CancellationToken>())).Returns(() =>
+            disposed ? Task.FromException(new ObjectDisposedException(nameof(IOssmDevice))) : Task.CompletedTask);
+        Device.Setup(device => device.DisposeAsync()).Returns(() =>
+        {
+            if (disposed)
+            {
+                return ValueTask.FromException(new ObjectDisposedException(nameof(IOssmDevice)));
+            }
+
+            disposed = true;
+            return ValueTask.CompletedTask;
+        });
+
+        await Component.DisposeAsync();
+        await Component.DisposeAsync();
+        await Component.DisposeAsync();
+
+        Mocks.Verify<IOssmDevice>(device => device.DisconnectAsync(FastArg.Any<CancellationToken>()), TimesSpec.Once);
+        Mocks.Verify<IOssmDevice>(device => device.DisposeAsync(), TimesSpec.Once);
+    }
+
     private static Exception ConnectionFailure(string code) => code switch
     {
         "cancelled" => new OperationCanceledException(),
