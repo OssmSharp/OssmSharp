@@ -16,4 +16,4 @@ jobs:
   build:
     uses: ./.github/workflows/build.yml
     with:
-      windows_only: false
+      windows_only: true
