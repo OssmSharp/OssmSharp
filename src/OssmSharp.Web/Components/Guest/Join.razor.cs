@@ -173,6 +173,17 @@ public sealed partial class Join
 
     private static string NewCorrelation() => Guid.NewGuid().ToString("N");
 
+    private static async Task ObserveAbandonedTaskAsync(Task task)
+    {
+        try
+        {
+            await task;
+        }
+        catch
+        {
+        }
+    }
+
     private async Task HandleJoinRejectionAsync(string code)
     {
         _joined = false;
@@ -368,7 +379,12 @@ public sealed partial class Join
             ClaimsPrincipal? user;
             try
             {
-                user = (await stateTask).User;
+                user = (await stateTask.WaitAsync(_lifetime.Token)).User;
+            }
+            catch (OperationCanceledException) when (_disposed || _lifetime.IsCancellationRequested)
+            {
+                _ = ObserveAbandonedTaskAsync(stateTask);
+                return;
             }
             catch (Exception)
             {

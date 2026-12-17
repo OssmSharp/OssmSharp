@@ -97,13 +97,22 @@ test-js *args:
     & node @cmd; \
     exit $LASTEXITCODE
 
-# Run PowerShell Pester tests (supports --dry-run)
+# Run PowerShell Pester tests (supports --dry-run, -Path <path>, -FullName <pattern>)
 test-ps *args:
     @$argv = @($args | Select-Object -Skip 1); \
-    if ($argv -contains '--dry-run') { Write-Information 'What if: Invoke-Pester -Path tests' -InformationAction Continue; exit 0 }; \
+    $dryRun = $argv -contains '--dry-run'; \
+    $rest = @($argv | Where-Object { $_ -ne '--dry-run' }); \
+    $path = 'tests'; $fullName = $null; \
+    for ($i = 0; $i -lt $rest.Count; $i++) { \
+        if ($rest[$i] -in @('-Path', '--path') -and $i + 1 -lt $rest.Count) { $path = $rest[++$i] } \
+        elseif ($rest[$i] -in @('-FullName', '--filter') -and $i + 1 -lt $rest.Count) { $fullName = $rest[++$i] } \
+        else { Write-Error "Unsupported test-ps argument '$($rest[$i])'. Supported: --dry-run, -Path <path>, -FullName <pattern>."; exit 2 } \
+    }; \
+    if ($dryRun) { Write-Information "What if: Invoke-Pester -Path $path$(if ($fullName) { " -FullName $fullName" })" -InformationAction Continue; exit 0 }; \
     Write-Information '==> Run PowerShell tests' -InformationAction Continue; \
     $cfg = New-PesterConfiguration; \
-    $cfg.Run.Path = 'tests'; \
+    $cfg.Run.Path = $path; \
+    if ($fullName) { $cfg.Filter.FullName = $fullName }; \
     $cfg.Run.PassThru = $true; \
     $result = Invoke-Pester -Configuration $cfg; \
     if ($result.FailedCount -ne 0 -or $result.PassedCount -eq 0) { exit 1 }

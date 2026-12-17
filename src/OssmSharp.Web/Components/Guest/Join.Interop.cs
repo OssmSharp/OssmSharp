@@ -125,8 +125,8 @@ public sealed partial class Join
                 await _pollingTask;
             }
 
-            await _authenticationStateChangeTask;
             await DetachControllerAsync();
+            await _authenticationStateChangeTask;
             if (_module is not null)
             {
                 try

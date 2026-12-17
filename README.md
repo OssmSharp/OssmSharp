@@ -19,8 +19,9 @@ Prerequisites:
 | macOS | `net11.0-macos27.2` | macOS 26 or later; .NET `macos` workload and Xcode 27.2 to build |
 
 The portable `net11.0` target supports shared code and tests, not native Bluetooth.
-`OssmSharp.Runtime.Oem` includes the `OssmSharp.Runtime` contract types; no separate package is
-needed.
+`OssmSharp.Runtime.Oem` keeps the `OssmSharp.Runtime` contract types inside
+`OssmSharp.Runtime.Oem.dll` (no separate `OssmSharp.Runtime` package or assembly is shipped), so
+dependent libraries compiled against earlier versions must be rebuilt.
 
 Create a Windows console app and install the package:
 

@@ -113,7 +113,7 @@ public sealed class ControlSession : IControlSession, IAsyncDisposable
         {
             await ExpireGuestAsync().ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is IOException or InvalidOperationException or OperationCanceledException)
+        catch (Exception exception) when (exception is IOException or InvalidOperationException or OperationCanceledException or AggregateException)
         {
             LogDeviceFailure("GetGuestState", exception is InvalidOperationException ? DeviceNotReady : DeviceIoFailed, exception);
         }
@@ -150,9 +150,9 @@ public sealed class ControlSession : IControlSession, IAsyncDisposable
 
         lock (_sync)
         {
-            if (_device is not { IsConnected: true } && _pendingConnections == 0)
+            if (_device is not { IsConnected: true })
             {
-                DiscardDisconnectedWorkLocked();
+                ObserveDisconnectedLocked();
             }
 
             ExpireSessionLocked();
@@ -500,11 +500,7 @@ public sealed class ControlSession : IControlSession, IAsyncDisposable
             ExpireSessionLocked();
             if (_device is not { IsConnected: true })
             {
-                if (_pendingConnections == 0)
-                {
-                    DiscardDisconnectedWorkLocked();
-                }
-
+                ObserveDisconnectedLocked();
                 return;
             }
 
@@ -804,7 +800,7 @@ public sealed class ControlSession : IControlSession, IAsyncDisposable
             LogDeviceFailure("Stop", DeviceNotConnected, exception);
             return Rejected(correlation, DeviceNotConnected);
         }
-        catch (IOException exception)
+        catch (Exception exception) when (exception is IOException or AggregateException)
         {
             LogDeviceFailure("Stop", DeviceIoFailed, exception);
             return Rejected(correlation, DeviceIoFailed);
@@ -821,9 +817,9 @@ public sealed class ControlSession : IControlSession, IAsyncDisposable
         {
             _logger.ControlOperationCancelled("AutomaticStop");
         }
-        catch (Exception exception) when (exception is IOException or InvalidOperationException)
+        catch (Exception exception) when (exception is IOException or InvalidOperationException or AggregateException)
         {
-            _logger.GuestStopCleanupIncomplete(exception is IOException ? DeviceIoFailed : DeviceNotConnected, exception);
+            _logger.GuestStopCleanupIncomplete(exception is InvalidOperationException ? DeviceNotConnected : DeviceIoFailed, exception);
         }
     }
 
@@ -1079,9 +1075,9 @@ public sealed class ControlSession : IControlSession, IAsyncDisposable
         lock (_sync)
         {
             var connected = device.IsConnected;
-            if (!connected && _pendingConnections == 0)
+            if (!connected)
             {
-                DiscardDisconnectedWorkLocked();
+                ObserveDisconnectedLocked();
             }
             return new(
                 state is null ? null : (int)state.Pattern,
@@ -1151,26 +1147,42 @@ public sealed class ControlSession : IControlSession, IAsyncDisposable
 
     private bool HasActiveControlLocked()
     {
-        if (_device is not { IsConnected: true } && _pendingConnections == 0)
+        if (_device is not { IsConnected: true })
         {
-            DiscardDisconnectedWorkLocked();
+            ObserveDisconnectedLocked();
         }
 
         return _guestControlAllowed;
     }
 
-    private void DiscardDisconnectedWorkLocked()
+    private void ObserveDisconnectedLocked()
+    {
+        if (_pendingConnections == 0)
+        {
+            DiscardDisconnectedWorkLocked();
+        }
+        else if (_connectedAt is not null || _guestControlAllowed || _guestStopped || _lastSentSettings is not null || _resettingPosition)
+        {
+            DiscardDisconnectedWorkLocked(preservePendingConnectStop: true);
+        }
+    }
+
+    private void DiscardDisconnectedWorkLocked(bool preservePendingConnectStop = false)
     {
         CancelPendingWorkLocked();
-        CancelStopWorkLocked();
+        if (!preservePendingConnectStop)
+        {
+            CancelStopWorkLocked();
+            _pendingStop = null;
+            _stopRequired = false;
+        }
+
         _resettingPosition = false;
         _connectionVersion++;
         _permissionVersion++;
         _connectedAt = null;
         _guestControlAllowed = false;
         _guestStopped = false;
-        _pendingStop = null;
-        _stopRequired = false;
         _lastSentSettings = null;
     }
 
@@ -1184,7 +1196,7 @@ public sealed class ControlSession : IControlSession, IAsyncDisposable
         {
             source = null;
             var cleanup = CancelWorkAsync(cancellation);
-            _workCleanup = _workCleanup.IsCompleted ? cleanup : Task.WhenAll(_workCleanup, cleanup);
+            _workCleanup = _workCleanup.IsCompletedSuccessfully ? cleanup : Task.WhenAll(_workCleanup, cleanup);
         }
     }
 
@@ -1192,9 +1204,9 @@ public sealed class ControlSession : IControlSession, IAsyncDisposable
     {
         lock (_sync)
         {
-            if (_device is not { IsConnected: true } && _pendingConnections == 0)
+            if (_device is not { IsConnected: true })
             {
-                DiscardDisconnectedWorkLocked();
+                ObserveDisconnectedLocked();
             }
         }
     }

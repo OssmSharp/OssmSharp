@@ -1734,6 +1734,48 @@ public sealed class ControlSessionTests : MockerTestBase<ControlSession>, IAsync
         Mocks.Verify<IOssmDevice>(device => device.DisposeAsync(), TimesSpec.Once);
     }
 
+    [Fact]
+    public async Task QueuedConnectAcrossDisconnectRevokesGuestPermission()
+    {
+        await JoinAndAllowAsync("guest-1");
+        var reconnectGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Device.Setup(device => device.ConnectAsync(It.IsAny<CancellationToken>())).Returns(reconnectGate.Task);
+
+        var queuedConnect = Component.ConnectAsync("connect-1", TestContext.Current.CancellationToken);
+        try
+        {
+            Device.SetupGet(device => device.IsConnected).Returns(false);
+            Device.Raise(device => device.StateChanged += null, EventArgs.Empty);
+
+            Device.SetupGet(device => device.IsConnected).Returns(true);
+            reconnectGate.SetResult();
+
+            Assert.Equal(new ControlResponse("connect-1", "connected", true), await queuedConnect);
+            Assert.False((await Component.GetUserStateAsync(TestContext.Current.CancellationToken)).GuestControlAllowed);
+            Assert.False((await Component.GetGuestStateAsync("guest-1", TestContext.Current.CancellationToken)).ControlAllowed);
+        }
+        finally
+        {
+            reconnectGate.TrySetResult();
+            await queuedConnect;
+        }
+    }
+
+    [Fact]
+    public async Task AggregateStopFailureReturnsDeviceIoFailedWithoutEscaping()
+    {
+        await JoinAndAllowAsync("guest-1");
+        Device.Setup(device => device.EmergencyStopAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new AggregateException(new IOException("zero-speed failed"), new IOException("menu failed")));
+
+        var stop = await Component.StopGuestAsync("guest-1", "stop-1");
+        Assert.Equal(new ControlResponse("stop-1", "device-io-failed", false), stop);
+
+        await Component.GuestDisconnectedAsync("guest-1");
+        var state = await Component.GetGuestStateAsync("guest-1", TestContext.Current.CancellationToken);
+        Assert.False(state.Joined);
+    }
+
     private static Exception ConnectionFailure(string code) => code switch
     {
         "cancelled" => new OperationCanceledException(),

@@ -545,6 +545,20 @@ public sealed class JoinComponentTests : MockerTestBase<Join>, IAsyncDisposable
         Assert.DoesNotContain("saved-credential", string.Join(' ', fields.Values));
     }
 
+    [Fact]
+    public async Task DisposeAsyncDoesNotHangOnUnresolvedAuthenticationStateChanged()
+    {
+        SetState(new(true, true, null, Device()));
+        ComponentTestAccess.Set(Component, "_module", _module);
+        ComponentTestAccess.Set(Component, "_admittedSessionId", SessionId);
+        var unresolved = new TaskCompletionSource<AuthenticationState>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        ComponentTestAccess.Invoke(Component, "OnAuthenticationStateChanged", unresolved.Task);
+        await Component.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Mocks.Verify<IGuestControlSession>(client => client.GuestDisconnectedAsync(ConnectionId), TimesSpec.Once);
+    }
+
     private static DeviceStateSnapshot Device() => new(0, 50, 10, 20, 50, true, false, true);
 
     private T Read<T>(string name) => ComponentTestAccess.Get<T>(Component, name);

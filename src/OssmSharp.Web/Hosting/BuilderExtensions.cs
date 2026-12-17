@@ -259,7 +259,7 @@ public static class WebServiceCollectionExtensions
                     (_, configuration) =>
                         !configuration.GetSection("Kestrel").Exists()
                         && !configuration.GetValue<bool>(WebHostDefaults.PreferHostingUrlsKey),
-                    "Admin listener overrides are not supported. Use OSSM:Admin:ListenPort for the 127.0.0.1 listener.");
+                    "Admin listener overrides are not supported. Use OSSM:Web:AdminPort for the 127.0.0.1 listener.");
             return services;
         }
 
@@ -277,7 +277,7 @@ public static class WebServiceCollectionExtensions
                     (_, configuration) =>
                         !configuration.GetSection("Kestrel").Exists()
                         && !configuration.GetValue<bool>(WebHostDefaults.PreferHostingUrlsKey),
-                    "Guest listener overrides are not supported. Use OSSM:Guest:GuestPort for the 127.0.0.1 listener.");
+                    "Guest listener overrides are not supported. Use OSSM:Web:GuestPort for the 127.0.0.1 listener.");
             services.AddOptions<HostFilteringOptions>().Configure<IOptions<GuestOptions>>((filter, options) =>
             {
                 filter.AllowedHosts = options.Value.Hostname.Length == 0
