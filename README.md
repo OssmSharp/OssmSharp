@@ -16,7 +16,7 @@ Prerequisites:
 | Platform | Target framework | Requirements |
 | --- | --- | --- |
 | Windows | `net11.0-windows10.0.19041.0` | Windows 10 version 2004 or later, or Windows 11 |
-| macOS | `net11.0-macos27.2` | macOS 26 or later; .NET `macos` workload and Xcode 27.2 to build |
+| macOS | `net11.0-macos27.3` | macOS 26 or later; .NET `macos` workload and Xcode 27.3 to build |
 
 The portable `net11.0` target supports shared code and tests, not native Bluetooth.
 `OssmSharp.Runtime.Oem` keeps the `OssmSharp.Runtime` contract types inside

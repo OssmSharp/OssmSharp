@@ -6,7 +6,7 @@
     <TargetFrameworks Condition="'$(NativeTargetFramework)' != ''">
       $(TargetFrameworks);$(NativeTargetFramework)</TargetFrameworks>
     <!-- Release packing builds every supported target; ordinary builds keep the host's targets. -->
-    <TargetFrameworks Condition="'$(PackAllPlatforms)' == 'true'">$(BaseTargetFramework);$(BaseTargetFramework)-windows10.0.19041.0;$(BaseTargetFramework)-macos27.2</TargetFrameworks>
+    <TargetFrameworks Condition="'$(PackAllPlatforms)' == 'true'">$(BaseTargetFramework);$(BaseTargetFramework)-windows10.0.19041.0;$(BaseTargetFramework)-macos27.3</TargetFrameworks>
     <EnableWindowsTargeting Condition="'$(PackAllPlatforms)' == 'true'">true</EnableWindowsTargeting>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsPackable>true</IsPackable>

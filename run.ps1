@@ -39,7 +39,7 @@ $framework = if ($IsWindows) {
     'net11.0-windows10.0.19041.0'
 }
 elseif ($IsMacOS) {
-    'net11.0-macos27.2'
+    'net11.0-macos27.3'
 }
 else {
     throw 'OssmSharp.Web supports Windows and macOS only.'

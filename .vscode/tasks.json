@@ -10,7 +10,7 @@
         "args": ["build", "${workspaceFolder:OssmSharp}/src/OssmSharp.Web/OssmSharp.Web.csproj", "--framework", "net11.0-windows10.0.19041.0"]
       },
       "osx": {
-        "args": ["build", "${workspaceFolder:OssmSharp}/src/OssmSharp.Web/OssmSharp.Web.csproj", "--framework", "net11.0-macos27.2"]
+        "args": ["build", "${workspaceFolder:OssmSharp}/src/OssmSharp.Web/OssmSharp.Web.csproj", "--framework", "net11.0-macos27.3"]
       },
       "options": {
         "cwd": "${workspaceFolder:OssmSharp}"
@@ -45,7 +45,7 @@
         "args": ["publish", "${workspaceFolder:OssmSharp}/src/OssmSharp.Cli/OssmSharp.Cli.csproj", "-f", "net11.0-windows10.0.19041.0", "-p:PublishProfile=win-x64", "-c", "Debug"]
       },
       "osx": {
-        "args": ["publish", "${workspaceFolder:OssmSharp}/src/OssmSharp.Cli/OssmSharp.Cli.csproj", "-f", "net11.0-macos27.2", "-p:PublishProfile=osx-arm64", "-c", "Debug"]
+        "args": ["publish", "${workspaceFolder:OssmSharp}/src/OssmSharp.Cli/OssmSharp.Cli.csproj", "-f", "net11.0-macos27.3", "-p:PublishProfile=osx-arm64", "-c", "Debug"]
       },
       "options": {
         "cwd": "${workspaceFolder:OssmSharp}"

@@ -32,7 +32,7 @@ publish *args:
     $dryRun = $argv -contains '--dry-run'; \
     $forward = @($argv | Where-Object { $_ -ne '--dry-run' }); \
     $profile = if ($IsWindows) { 'win-x64' } elseif ($IsMacOS) { 'osx-arm64' } else { throw 'Windows or macOS is required.' }; \
-    $tfm = if ($IsWindows) { 'net11.0-windows10.0.19041.0' } else { 'net11.0-macos27.2' }; \
+    $tfm = if ($IsWindows) { 'net11.0-windows10.0.19041.0' } else { 'net11.0-macos27.3' }; \
     foreach ($app in @('OssmSharp.Cli', 'OssmSharp.Web')) { \
         $cmd = @('publish', "src/$app/$app.csproj", '-f', $tfm, "-p:PublishProfile=$profile") + $forward; \
         if ($dryRun) { Write-Information "What if: dotnet $($cmd -join ' ')" -InformationAction Continue; continue }; \

@@ -25,7 +25,7 @@ Import-Module (Join-Path $PSScriptRoot 'ReleaseTools.psm1') -Force
 $root = Split-Path (Split-Path $PSScriptRoot)
 $metadata = Get-ReleaseMetadata $root -Tag $Tag
 $runtime = if ($IsWindows) { 'win-x64' } elseif ($IsMacOS) { 'osx-arm64' } else { throw 'Windows or macOS is required.' }
-$framework = if ($IsWindows) { 'net11.0-windows10.0.19041.0' } else { 'net11.0-macos27.2' }
+$framework = if ($IsWindows) { 'net11.0-windows10.0.19041.0' } else { 'net11.0-macos27.3' }
 $output = Join-Path $root ".artifacts/release/$runtime"
 Write-Verbose "Release root: $root; runtime: $runtime; framework: $framework; output: $output"
 if (-not $PSCmdlet.ShouldProcess($output, "Build, test, and package $runtime release $($metadata.InformationalVersion)")) {

@@ -17,7 +17,7 @@
         "program": "${workspaceFolder:OssmSharp}/.artifacts/bin/OssmSharp.Web/debug_net11.0-windows10.0.19041.0/OssmSharp.Web.exe"
       },
       "osx": {
-        "program": "${workspaceFolder:OssmSharp}/.artifacts/bin/OssmSharp.Web/debug_net11.0-macos27.2/OssmSharp.Web.app/Contents/MacOS/OssmSharp.Web"
+        "program": "${workspaceFolder:OssmSharp}/.artifacts/bin/OssmSharp.Web/debug_net11.0-macos27.3/OssmSharp.Web.app/Contents/MacOS/OssmSharp.Web"
       }
     },
     {
@@ -34,7 +34,7 @@
         "preLaunchTask": "publish CLI"
       },
       "osx": {
-        "program": "${workspaceFolder:OssmSharp}/.artifacts/bin/OssmSharp.Cli/debug_net11.0-macos27.2_osx-arm64/OssmSharp.Cli.app/Contents/MacOS/OssmSharp.Cli",
+        "program": "${workspaceFolder:OssmSharp}/.artifacts/bin/OssmSharp.Cli/debug_net11.0-macos27.3_osx-arm64/OssmSharp.Cli.app/Contents/MacOS/OssmSharp.Cli",
         "preLaunchTask": "publish CLI"
       },
       "stopAtEntry": false,

@@ -4,7 +4,7 @@
     <BaseTargetFramework>net11.0</BaseTargetFramework>
     <TargetFramework>$(BaseTargetFramework)</TargetFramework>
     <NativeTargetFramework Condition="$([MSBuild]::IsOSPlatform('Windows'))">$(BaseTargetFramework)-windows10.0.19041.0</NativeTargetFramework>
-    <NativeTargetFramework Condition="$([MSBuild]::IsOSPlatform('OSX'))">$(BaseTargetFramework)-macos27.2</NativeTargetFramework>
+    <NativeTargetFramework Condition="$([MSBuild]::IsOSPlatform('OSX'))">$(BaseTargetFramework)-macos27.3</NativeTargetFramework>
 
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
