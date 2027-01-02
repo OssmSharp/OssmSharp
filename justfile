@@ -1,6 +1,7 @@
 set shell := ["pwsh", "-NoLogo", "-NoProfile", "-CommandWithArgs"]
 set positional-arguments
 
+export WORKBENCH_UPGRADE_TOOLCHAINS := 'dotnet'
 import? '~/.config/workbench/upgrade.just'
 
 [private]
